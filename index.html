@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Plus One · Concept prototype</title>
+<style>
+  :root{
+    --orange:#FC8019; --orange-d:#E06A0A; --orange-l:#FFF1E6;
+    --ink:#282C3F; --ink2:#686B78; --ink3:#93959F;
+    --bg:#FFFFFF; --bg2:#F4F4F6; --line:#E9E9EB;
+    --green:#1BA672; --green-l:#E7F6EF; --gold:#F5B942;
+    --r:16px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;color:var(--ink);background:#EDE7E1;display:flex;align-items:center;justify-content:center;font-size:14px;line-height:1.4}
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+  input{font:inherit;color:inherit}
+
+  /* phone frame on desktop, full screen on mobile */
+  .phone{width:390px;height:844px;background:var(--bg);border-radius:44px;box-shadow:0 0 0 10px #1d1d1f,0 30px 80px rgba(0,0,0,.35);position:relative;overflow:hidden;display:flex;flex-direction:column}
+  @media (max-width:500px){body{background:var(--bg)} .phone{width:100vw;height:100dvh;border-radius:0;box-shadow:none}}
+  .statusbar{height:44px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 28px;font-weight:600;font-size:14px}
+  @media (max-width:500px){.statusbar{display:none}}
+  .screen{flex:1;overflow-y:auto;overflow-x:hidden;position:relative;scrollbar-width:none}
+  .screen::-webkit-scrollbar{display:none}
+
+  /* nav */
+  .nav{flex:none;display:flex;border-top:1px solid var(--line);background:#fff;padding:6px 0 18px}
+  .nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--ink3);font-weight:600;position:relative}
+  .nav button.on{color:var(--orange)}
+  .nav svg{width:22px;height:22px}
+  .nav .dot{position:absolute;top:0;right:calc(50% - 16px);width:8px;height:8px;border-radius:50%;background:var(--orange);box-shadow:0 0 0 2px #fff}
+
+  /* generic */
+  .pad{padding:0 16px}
+  .h1{font-size:22px;font-weight:800;letter-spacing:-.3px}
+  .h2{font-size:17px;font-weight:800;letter-spacing:-.2px}
+  .muted{color:var(--ink2)} .faint{color:var(--ink3)}
+  .small{font-size:12px}
+  .card{background:#fff;border-radius:var(--r);box-shadow:0 1px 2px rgba(0,0,0,.04),0 4px 16px rgba(40,44,63,.07);padding:16px}
+  .row{display:flex;align-items:center;gap:10px}
+  .between{justify-content:space-between}
+  .btn{display:flex;align-items:center;justify-content:center;gap:8px;height:48px;border-radius:12px;background:var(--orange);color:#fff;font-weight:800;letter-spacing:.3px;width:100%;transition:transform .1s,background .2s}
+  .btn:active{transform:scale(.98)}
+  .btn.ghost{background:var(--orange-l);color:var(--orange-d)}
+  .btn.dark{background:var(--ink)}
+  .btn:disabled{background:#D4D5D9;cursor:default}
+  .chip{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;border:1px solid var(--line);font-size:13px;font-weight:600;background:#fff;white-space:nowrap}
+  .chip.on{border-color:var(--orange);background:var(--orange-l);color:var(--orange-d)}
+  .tag{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;padding:3px 8px;border-radius:6px}
+  .tag.green{background:var(--green-l);color:var(--green)}
+  .tag.orange{background:var(--orange-l);color:var(--orange-d)}
+  .tag.grey{background:var(--bg2);color:var(--ink2)}
+  .sep{height:8px;background:var(--bg2);margin:16px 0}
+  .hr{height:1px;background:var(--line);margin:12px 0}
+  .ico{width:18px;height:18px;flex:none}
+  .back{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin-left:-8px}
+  .topbar{position:sticky;top:0;background:rgba(255,255,255,.96);backdrop-filter:blur(8px);z-index:5;padding:10px 16px;display:flex;align-items:center;gap:8px;border-bottom:1px solid transparent}
+  .topbar.line{border-bottom-color:var(--line)}
+
+  /* home */
+  .loc{font-weight:800;font-size:17px;display:flex;align-items:center;gap:4px}
+  .verified{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:700;color:var(--green)}
+  .avatar{width:36px;height:36px;border-radius:50%;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;flex:none}
+  .hero{margin:6px 16px 0;border-radius:20px;padding:18px;background:linear-gradient(135deg,#FC8019 0%,#FF5E3A 100%);color:#fff;position:relative;overflow:hidden}
+  .hero:after{content:"";position:absolute;right:-30px;top:-30px;width:140px;height:140px;border-radius:50%;background:rgba(255,255,255,.12)}
+  .hero .live{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:800;letter-spacing:.8px;background:rgba(0,0,0,.18);padding:4px 9px;border-radius:999px}
+  .pulse{width:7px;height:7px;border-radius:50%;background:#7CFFB2;box-shadow:0 0 0 0 rgba(124,255,178,.7);animation:pulse 1.6s infinite}
+  @keyframes pulse{70%{box-shadow:0 0 0 8px rgba(124,255,178,0)}100%{box-shadow:0 0 0 0 rgba(124,255,178,0)}}
+  .hero .btn{background:#fff;color:var(--orange-d);height:44px}
+  .stack{display:flex}
+  .stack span{width:26px;height:26px;border-radius:50%;border:2px solid #fff;margin-left:-8px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#fff}
+  .stack span:first-child{margin-left:0}
+  .how{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .how div{background:var(--bg2);border-radius:14px;padding:12px 10px;font-size:12px;font-weight:600;color:var(--ink2)}
+  .how b{display:block;font-size:20px;margin-bottom:4px}
+  .sched{display:flex;gap:12px;align-items:center}
+  .sched .em{width:52px;height:52px;border-radius:14px;background:#2B2D42;display:flex;align-items:center;justify-content:center;font-size:26px;flex:none}
+
+  /* pool */
+  .timer{font-variant-numeric:tabular-nums;font-weight:800}
+  .tiers{position:relative;margin:14px 4px 4px}
+  .track{height:8px;background:var(--bg2);border-radius:99px;overflow:hidden}
+  .fill{height:100%;background:linear-gradient(90deg,var(--green),#4CD39B);border-radius:99px;transition:width .6s cubic-bezier(.2,.8,.2,1)}
+  .marks{display:flex;justify-content:space-between;margin-top:8px}
+  .mark{font-size:11px;font-weight:700;color:var(--ink3);text-align:center;width:33%}
+  .mark.on{color:var(--green)}
+  .mark .n{display:block;font-size:13px;color:inherit}
+  .privacy{display:flex;gap:10px;align-items:flex-start;background:#F2F6FF;border-radius:12px;padding:10px 12px;font-size:12px;color:#3B4A6B}
+  .search{display:flex;align-items:center;gap:8px;background:var(--bg2);border-radius:12px;padding:0 6px 0 12px;height:44px}
+  .search input{flex:1;border:0;background:none;outline:none;font-size:14px}
+  .mic{width:34px;height:34px;border-radius:10px;background:var(--orange);color:#fff;display:flex;align-items:center;justify-content:center}
+  .cats{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 16px 4px;margin:0 -16px}
+  .cats::-webkit-scrollbar{display:none}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .prod{border:1px solid var(--line);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:6px;background:#fff}
+  .pimg{height:88px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:42px;overflow:hidden}
+  .pimg img{width:100%;height:100%;object-fit:contain}
+  .pname{font-size:13px;font-weight:700;line-height:1.25;min-height:32px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .pq{font-size:11px;color:var(--ink3)}
+  .add{height:32px;border-radius:8px;border:1.5px solid var(--orange);color:var(--orange-d);font-weight:800;font-size:13px;background:#fff;width:100%}
+  .qty{display:flex;align-items:center;justify-content:space-between;height:32px;border-radius:8px;background:var(--orange);color:#fff;font-weight:800}
+  .qty button{width:36px;height:32px;color:#fff;font-size:18px;font-weight:800}
+  .cartbar{position:sticky;bottom:0;padding:10px 16px 12px;background:linear-gradient(to top,#fff 75%,rgba(255,255,255,0));z-index:4}
+  .cartbar .btn{justify-content:space-between;padding:0 16px}
+
+  /* sheet */
+  .scrim{position:absolute;inset:0;background:rgba(20,22,32,.45);z-index:20;opacity:0;animation:fade .2s forwards}
+  .sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:22px 22px 0 0;z-index:21;padding:10px 16px 22px;max-height:88%;overflow-y:auto;transform:translateY(100%);animation:up .28s cubic-bezier(.2,.8,.2,1) forwards}
+  .grab{width:40px;height:4px;border-radius:9px;background:#D4D5D9;margin:0 auto 14px}
+  @keyframes fade{to{opacity:1}} @keyframes up{to{transform:none}}
+  .bill .row{justify-content:space-between;padding:4px 0}
+  .strike{text-decoration:line-through;color:var(--ink3);margin-right:6px}
+  .opt{display:flex;align-items:center;gap:12px;padding:12px;border:1.5px solid var(--line);border-radius:12px;margin-bottom:8px;width:100%;text-align:left}
+  .opt.on{border-color:var(--orange);background:var(--orange-l)}
+  .radio{width:18px;height:18px;border-radius:50%;border:2px solid #C4C5CC;flex:none}
+  .opt.on .radio{border-color:var(--orange);box-shadow:inset 0 0 0 4px #fff;background:var(--orange)}
+  .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .seg button{height:44px;border-radius:10px;border:1.5px solid var(--line);font-weight:800}
+  .seg button.on{border-color:var(--orange);background:var(--orange-l);color:var(--orange-d)}
+
+  /* banner notification */
+  .banner{position:absolute;left:10px;right:10px;top:8px;z-index:30;background:rgba(250,250,252,.97);backdrop-filter:blur(14px);border-radius:18px;padding:12px;box-shadow:0 10px 30px rgba(0,0,0,.18);display:flex;gap:10px;align-items:flex-start;transform:translateY(-130%);transition:transform .45s cubic-bezier(.2,.9,.2,1);cursor:pointer;text-align:left}
+  .banner.show{transform:none}
+  .appico{width:38px;height:38px;border-radius:10px;background:var(--orange);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:16px;flex:none}
+
+  /* toast */
+  .toast{position:absolute;left:50%;bottom:96px;transform:translate(-50%,20px);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:13px;font-weight:600;opacity:0;transition:all .3s;z-index:40;white-space:nowrap;max-width:92%;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  /* success */
+  .success{display:flex;flex-direction:column;align-items:center;text-align:center;padding:40px 24px 20px}
+  .tick{width:84px;height:84px;border-radius:50%;background:var(--green);display:flex;align-items:center;justify-content:center;animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
+  .tick svg{width:44px;height:44px;stroke:#fff;stroke-width:3.5;fill:none;stroke-dasharray:40;stroke-dashoffset:40;animation:draw .4s .25s forwards}
+  @keyframes pop{from{transform:scale(0)}} @keyframes draw{to{stroke-dashoffset:0}}
+
+  /* tracking */
+  .steps{position:relative;padding-left:28px}
+  .step{position:relative;padding-bottom:18px}
+  .step:before{content:"";position:absolute;left:-22px;top:4px;width:12px;height:12px;border-radius:50%;background:#D4D5D9;box-shadow:0 0 0 4px #fff}
+  .step:after{content:"";position:absolute;left:-17px;top:18px;bottom:-2px;width:2px;background:#E2E3E6}
+  .step:last-child:after{display:none}
+  .step.done:before{background:var(--green)} .step.done:after{background:var(--green)}
+  .step.now:before{background:var(--orange);animation:blink 1s infinite alternate}
+  @keyframes blink{to{box-shadow:0 0 0 7px rgba(252,128,25,.2)}}
+  .step b{display:block;font-size:14px}
+  .step span{font-size:12px;color:var(--ink2)}
+  .step.todo b{color:var(--ink3)}
+  .otp{display:flex;gap:8px;justify-content:center;margin:10px 0 4px}
+  .otp span{width:46px;height:54px;border-radius:12px;background:var(--ink);color:#fff;font-size:26px;font-weight:800;display:flex;align-items:center;justify-content:center}
+  .bags{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:8px 0}
+  .bag{width:34px;height:40px;border-radius:6px 6px 8px 8px;background:#F1E4D4;display:flex;align-items:flex-end;justify-content:center;font-size:10px;font-weight:800;color:#8A6A45;padding-bottom:4px;position:relative}
+  .bag:before{content:"";position:absolute;top:-7px;left:9px;width:14px;height:10px;border:2.5px solid #C9A97F;border-bottom:0;border-radius:8px 8px 0 0}
+  .bag.me{background:var(--orange);color:#fff}
+  .bag.me:before{border-color:var(--orange-d)}
+
+  /* voice */
+  .voice{display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;padding-top:6px}
+  .bigmic{width:96px;height:96px;border-radius:50%;background:var(--orange);color:#fff;display:flex;align-items:center;justify-content:center;position:relative}
+  .bigmic svg{width:40px;height:40px}
+  .bigmic.rec:before,.bigmic.rec:after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid var(--orange);animation:ring 1.4s infinite}
+  .bigmic.rec:after{animation-delay:.7s}
+  @keyframes ring{to{transform:scale(1.7);opacity:0}}
+  .said{font-size:16px;font-weight:700;min-height:22px}
+  .sugg{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);width:100%;text-align:left}
+  .sugg .pimg{width:52px;height:52px;font-size:26px;flex:none}
+
+  /* ops */
+  .stat{background:var(--bg2);border-radius:14px;padding:12px}
+  .stat b{display:block;font-size:22px;font-weight:800}
+  .stat span{font-size:12px;color:var(--ink2)}
+  .bars{display:flex;align-items:flex-end;gap:6px;height:90px;margin-top:10px}
+  .bars div{flex:1;border-radius:4px 4px 0 0;background:var(--orange-l);position:relative}
+  .bars div i{position:absolute;bottom:0;left:0;right:0;background:var(--orange);border-radius:4px 4px 0 0}
+  .bars-l{display:flex;gap:6px;margin-top:4px}.bars-l span{flex:1;text-align:center;font-size:10px;color:var(--ink3)}
+  .toggle{width:44px;height:26px;border-radius:99px;background:#D4D5D9;position:relative;transition:background .2s;flex:none}
+  .toggle:after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+  .toggle.on{background:var(--green)} .toggle.on:after{transform:translateX(18px)}
+  .list .item{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--line);width:100%;text-align:left}
+  .concept{font-size:11px;color:var(--ink3);text-align:center;padding:16px}
+  .fieldin{width:100%;height:40px;border:1.5px solid var(--line);border-radius:10px;padding:0 10px;outline:none}
+  .fieldin:focus{border-color:var(--orange)}
+  .fadein{animation:fade .25s}
+</style>
+</head>
+<body>
+<div class="phone" id="phone">
+  <div class="statusbar"><span id="clock">9:41</span><span>▂▄▆ ◔</span></div>
+  <div class="screen" id="screen"></div>
+  <nav class="nav" id="nav"></nav>
+  <button class="banner" id="banner" data-act="openBanner"></button>
+  <div class="toast" id="toast"></div>
+  <div id="overlay"></div>
+</div>
+
+<script>
+/* =========================================================
+   Plus One — pooled hostel delivery on Instamart (concept)
+   Swiggy Food for Thought 2.0 prototype. All payments are simulated.
+   ========================================================= */
+
+const ICONS = {
+  home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',
+  pool:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9.5" r="2.6"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M14.5 15.2c.8-.4 1.6-.6 2.5-.6 2.4 0 4 1.7 4 4.4"/></svg>',
+  orders:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l-1 13H7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>',
+  profile:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg>',
+  back:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
+  pin:'<svg class="ico" viewBox="0 0 24 24" fill="var(--orange)"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>',
+  check:'<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  mic:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
+  search:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="var(--ink3)" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',
+  lock:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#3B4A6B" stroke-width="2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+  bell:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></svg>',
+  chev:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="var(--ink3)" stroke-width="2.2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>',
+  bolt:'<svg class="ico" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>',
+};
+
+/* ---------- catalogue (demo data, Instamart-style) ---------- */
+const CATALOGUE = [
+  {id:'p1',name:"Lay's India's Magic Masala",qty:'52 g',price:20,mrp:20,em:'🥔',bg:'#E8F1FF',cat:'Chips',tags:['spicy','salty','chips','snack','crunchy']},
+  {id:'p2',name:'Kurkure Masala Munch',qty:'82 g',price:20,mrp:20,em:'🌶️',bg:'#FFF0E0',cat:'Chips',tags:['spicy','chips','snack','crunchy']},
+  {id:'p3',name:'Maggi 2-Minute Masala Noodles',qty:'4 x 70 g',price:56,mrp:60,em:'🍜',bg:'#FFF7D6',cat:'Instant',tags:['noodles','maggi','spicy','filling','hot','meal','dinner']},
+  {id:'p4',name:'Coca-Cola Soft Drink',qty:'750 ml',price:40,mrp:40,em:'🥤',bg:'#FFE5E5',cat:'Drinks',tags:['cold','drink','fizzy','sweet']},
+  {id:'p5',name:'Cadbury Dairy Milk Silk',qty:'60 g',price:80,mrp:90,em:'🍫',bg:'#F1E6FF',cat:'Sweets',tags:['sweet','chocolate','dessert']},
+  {id:'p6',name:'Amul Kool Kesar Milk',qty:'180 ml',price:25,mrp:25,em:'🥛',bg:'#FFF6E0',cat:'Drinks',tags:['cold','drink','sweet','milk','protein']},
+  {id:'p7',name:'Haldiram\'s Bhujia Sev',qty:'200 g',price:55,mrp:60,em:'🥨',bg:'#FFF3DC',cat:'Chips',tags:['spicy','salty','snack','namkeen']},
+  {id:'p8',name:'Red Bull Energy Drink',qty:'250 ml',price:125,mrp:125,em:'⚡',bg:'#E3EEFF',cat:'Drinks',tags:['cold','drink','energy','exam','caffeine']},
+  {id:'p9',name:'Yoga Bar Protein Bar',qty:'60 g',price:100,mrp:110,em:'💪',bg:'#E7F6EF',cat:'Healthy',tags:['healthy','protein','filling','snack']},
+  {id:'p10',name:'Britannia Good Day Cashew',qty:'200 g',price:40,mrp:45,em:'🍪',bg:'#FFF1DA',cat:'Sweets',tags:['sweet','biscuit','snack','tea']},
+  {id:'p11',name:'Nescafé Classic Coffee',qty:'50 g jar',price:175,mrp:185,em:'☕',bg:'#F3E9E2',cat:'Drinks',tags:['coffee','hot','exam','caffeine','drink']},
+  {id:'p12',name:'Cup Noodles Mazedaar Masala',qty:'70 g',price:50,mrp:50,em:'🍲',bg:'#FFEDE0',cat:'Instant',tags:['noodles','spicy','hot','filling','meal','dinner']},
+  {id:'p13',name:'Kwality Wall\'s Cornetto',qty:'105 ml',price:40,mrp:40,em:'🍦',bg:'#FFE8F2',cat:'Sweets',tags:['sweet','cold','dessert','icecream']},
+  {id:'p14',name:'Epigamia Greek Yogurt',qty:'90 g',price:45,mrp:50,em:'🫙',bg:'#EEF5FF',cat:'Healthy',tags:['healthy','protein','cold','sweet']},
+  {id:'p15',name:'Bingo Mad Angles Achaari',qty:'66 g',price:20,mrp:20,em:'🔺',bg:'#FFF4D6',cat:'Chips',tags:['spicy','tangy','chips','snack','crunchy']},
+  {id:'p16',name:'Bananas (Robusta)',qty:'6 pcs',price:42,mrp:48,em:'🍌',bg:'#FFFBD6',cat:'Healthy',tags:['fruit','healthy','filling','breakfast']},
+];
+const CATS = ['All','Chips','Instant','Drinks','Sweets','Healthy'];
+
+/* ---------- pool economics (illustrative, editable in Ops view) ---------- */
+const SOLO = { freeAbove:199, delivery:30, handling:10 };   // single small order
+const TIERS = [                                               // by orders in pool
+  {n:3, label:'Free delivery', pct:0},
+  {n:5, label:'5% off',        pct:5},
+  {n:8, label:'10% off',       pct:10},
+];
+
+/* ---------- state ---------- */
+const DEFAULT = () => ({
+  tab:'home', view:null,             // view overrides tab (pool, host, track, ops...)
+  me:{name:'Gargi S.', hostel:'COEP Hostel 5', wing:'Wing B'},
+  pool:{ id:'H5-0412', host:'Ishita', hostWing:'Wing A', drop:'Hostel 5 main gate', endsAt:Date.now()+9*60*1000+12000, orders:4, mine:false, closed:false, hostedByMe:false,
+         feed:[{t:'Ishita opened a pool',a:'host'},{t:'Someone from Wing C joined',a:'j'},{t:'Someone from Wing A joined',a:'j'},{t:'Someone from Wing B joined',a:'j'}] },
+  cart:{}, paid:null, track:null,
+  history:[
+    {id:'H5-0398',date:'Fri, 11 Dec',orders:6,saved:44,items:4,total:212},
+    {id:'H5-0371',date:'Sun, 6 Dec', orders:9,saved:61,items:5,total:318},
+  ],
+  hostBonus:0,
+  cat:'All', q:'',
+  settings:{ notify:true, source:'demo', bridge:'http://localhost:8787', costPerTrip:40 },
+  shownBanner:false,
+});
+let S;
+function load(){ try{ const raw=localStorage.getItem('plusone.v1'); S = raw?Object.assign(DEFAULT(),JSON.parse(raw)):DEFAULT(); }catch(e){ S=DEFAULT(); } }
+function save(){ try{ localStorage.setItem('plusone.v1',JSON.stringify(S)); }catch(e){} }
+load();
+let liveProducts=null, liveStatus='';
+
+/* ---------- helpers ---------- */
+const $ = s=>document.querySelector(s);
+const rs = n=>'₹'+(Math.round(n*100)/100).toLocaleString('en-IN',{maximumFractionDigits:2});
+const esc = s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function products(){ return (S.settings.source==='live' && liveProducts) ? liveProducts : CATALOGUE; }
+function findP(id){ return products().find(p=>p.id===id) || CATALOGUE.find(p=>p.id===id) || (S.cartMeta||{})[id]; }
+function cartLines(){ return Object.entries(S.cart).filter(([,q])=>q>0).map(([id,q])=>({p:findP(id),q})).filter(l=>l.p); }
+function cartCount(){ return cartLines().reduce((a,l)=>a+l.q,0); }
+function itemTotal(){ return cartLines().reduce((a,l)=>a+l.p.price*l.q,0); }
+function tierFor(n){ let t=null; TIERS.forEach(x=>{ if(n>=x.n) t=x; }); return t; }
+function nextTier(n){ return TIERS.find(x=>n<x.n)||null; }
+function bill(ordersInPool){
+  const items=itemTotal();
+  const soloDelivery = items>=SOLO.freeAbove?0:SOLO.delivery;
+  const soloTotal = items + soloDelivery + SOLO.handling;
+  const t = tierFor(ordersInPool);
+  const delivery = t ? 0 : soloDelivery;
+  const handling = t ? 0 : SOLO.handling;
+  const disc = t ? Math.round(items*t.pct/100) : 0;
+  const total = items + delivery + handling - disc;
+  return {items, soloDelivery, delivery, handling, disc, total, soloTotal, saved: soloTotal-total, tier:t};
+}
+function left(){ return Math.max(0, S.pool.endsAt-Date.now()); }
+function mmss(ms){ const s=Math.ceil(ms/1000); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); }
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('show'),2300); }
+function go(view){ S.view=view; save(); render(); $('#screen').scrollTop=0; }
+function tab(t){ S.tab=t; S.view=null; save(); render(); $('#screen').scrollTop=0; }
+
+/* ---------- screens ---------- */
+function Home(){
+  const p=S.pool, l=left(), n=p.orders, nt=nextTier(n);
+  const live = !p.closed && l>0;
+  return `
+  <div class="pad row between" style="padding-top:8px">
+    <div>
+      <div class="loc">${ICONS.pin}${esc(S.me.hostel)} <span style="font-size:12px;color:var(--ink3)">▾</span></div>
+      <div class="small muted" style="margin-left:22px">${esc(S.me.wing)} · <span class="verified">${ICONS.check} Verified student</span></div>
+    </div>
+    <div class="avatar" data-act="tab" data-v="profile">G</div>
+  </div>
+
+  <div class="pad" style="margin-top:18px">
+    <div class="h1">Order together,<br>pay for your own.</div>
+    <div class="muted" style="margin-top:4px">When someone in your hostel orders from Instamart, add yours to the same delivery and unlock group savings.</div>
+  </div>
+
+  ${live ? `
+  <div class="hero" style="margin-top:16px" data-act="openPool">
+    <div class="row between"><span class="live"><span class="pulse"></span>LIVE IN HOSTEL 5</span><span class="timer" data-timer style="font-size:15px">${mmss(l)}</span></div>
+    <div style="font-size:19px;font-weight:800;margin-top:12px;position:relative">${p.hostedByMe?'Your':esc(p.host)+'\'s'} Instamart pool</div>
+    <div style="opacity:.9;font-size:13px;margin-top:2px;position:relative">Drop at ${esc(p.drop)} · ${n} orders so far</div>
+    <div class="row between" style="margin-top:14px;position:relative">
+      <div class="stack">${stack(n)}</div>
+      <div style="font-size:13px;font-weight:700">${tierFor(n)?'✓ '+tierFor(n).label+' unlocked':''}${nt?` · ${nt.n-n} more for ${nt.label}`:''}</div>
+    </div>
+    <button class="btn" style="margin-top:14px;position:relative" data-act="openPool">${p.mine?'View my order':'Join this pool'}</button>
+  </div>` : `
+  <div class="pad" style="margin-top:16px"><div class="card row" style="gap:14px">
+    <div style="font-size:30px">🛵</div>
+    <div style="flex:1"><b>No pool open right now</b><div class="small muted">Start one and your hostel gets notified.</div></div>
+  </div></div>`}
+
+  <div class="pad" style="margin-top:12px">
+    <button class="btn ghost" data-act="startHost">+ Start a pool for Hostel 5</button>
+  </div>
+
+  <div class="pad" style="margin-top:22px">
+    <div class="h2">How a pool works</div>
+    <div class="how" style="margin-top:10px">
+      <div><b>🔔</b>Someone in your hostel orders</div>
+      <div><b>🔒</b>You add items privately, pay separately</div>
+      <div><b>🛵</b>One rider, separate bags, your own OTP</div>
+    </div>
+  </div>
+
+  <div class="pad" style="margin-top:22px">
+    <div class="h2">Group savings</div>
+    <div class="card" style="margin-top:10px;padding:14px">
+      ${TIERS.map(t=>`<div class="row between" style="padding:6px 0"><span><b>${t.n}+ orders</b> <span class="muted">in the pool</span></span><span class="tag green">${t.label}${t.pct?' + free delivery':''}</span></div>`).join('')}
+      <div class="small faint" style="margin-top:6px">Every order in a pool shares one rider trip. Part of what Swiggy saves comes back to you.</div>
+    </div>
+  </div>
+
+  <div class="pad" style="margin:22px 0 24px">
+    <div class="card sched">
+      <div class="em">🌙</div>
+      <div style="flex:1">
+        <div class="row" style="gap:6px"><b>Sunday Night Drop</b><span class="tag orange">Scheduled</span></div>
+        <div class="small muted">Mess is closed on Sunday dinner. Pre-order by Sat 10 PM, one drop at 8 PM.</div>
+      </div>
+    </div>
+  </div>`;
+}
+function stack(n){
+  const cols=['#FF7A45','#7C5CFF','#1BA672','#2D9CDB','#E2477A','#F5B942','#5B6475','#00A6A6'];
+  const shown=Math.min(n,5); let h='';
+  for(let i=0;i<shown;i++) h+=`<span style="background:${cols[i%cols.length]}">${i===0?(S.pool.hostedByMe?'G':S.pool.host[0]):'+'}</span>`;
+  if(n>5) h+=`<span style="background:rgba(0,0,0,.35)">+${n-5}</span>`;
+  return h;
+}
+
+function Pool(){
+  const p=S.pool;
+  const l=left(), live=!p.closed && l>0;
+  const t=tierFor(p.orders), nt=nextTier(p.orders);
+  const last=TIERS[TIERS.length-1].n;
+  const pct=Math.min(100, p.orders/last*100);
+  const list=filtered();
+  const cnt=cartCount(), b=bill(p.orders + (p.mine?0:1));
+  return `
+  <div class="topbar line">
+    <button class="back" data-act="tab" data-v="home">${ICONS.back}</button>
+    <div style="flex:1">
+      <div style="font-weight:800">${p.hostedByMe?'Your':esc(p.host)+'\'s'} pool · Instamart</div>
+      <div class="small muted">${esc(p.drop)}</div>
+    </div>
+    <div style="text-align:right"><div class="timer" data-timer style="color:var(--orange-d);font-size:16px">${live?mmss(l):'Closed'}</div><div class="small faint">${live?'left to join':''}</div></div>
+  </div>
+
+  <div class="pad" style="margin-top:14px">
+    <div class="card">
+      <div class="row between">
+        <div><div style="font-size:24px;font-weight:800">${p.orders} <span style="font-size:14px;color:var(--ink2);font-weight:600">${p.orders===1?'order':'orders'} in this pool</span></div>
+        <div class="small muted">${t?'<span style="color:var(--green);font-weight:700">✓ '+t.label+' unlocked</span>':''}${nt?`${t?' · ':''}${nt.n-p.orders} more for <b>${nt.label}</b>`:' · Max savings reached'}</div></div>
+        <div class="stack">${stack(p.orders)}</div>
+      </div>
+      <div class="tiers">
+        <div class="track"><div class="fill" style="width:${pct}%"></div></div>
+        <div class="marks">${TIERS.map(x=>`<div class="mark ${p.orders>=x.n?'on':''}"><span class="n">${x.n}</span>${x.label}</div>`).join('')}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="pad" style="margin-top:10px">
+    <div class="privacy">${ICONS.lock}<div><b>Your cart is private.</b> Others in the pool only see that you joined, never what you ordered. You pay for your own items.</div></div>
+  </div>
+
+  ${p.mine ? `
+  <div class="pad" style="margin-top:14px"><div class="card">
+    <div class="row between"><b>You're in this pool</b><span class="tag green">Paid ${rs(S.paid.total)}</span></div>
+    <div class="small muted" style="margin-top:4px">${S.paid.items} items · goes out when the timer ends. Your bag and OTP appear in Orders.</div>
+    <div class="hr"></div>
+    ${(p.feed||[]).slice(-4).reverse().map(f=>`<div class="small muted" style="padding:3px 0">• ${esc(f.t)}</div>`).join('')}
+    <button class="btn dark" style="margin-top:12px;height:42px" data-act="endPool">Demo: end timer now</button>
+  </div></div>` : `
+  <div class="pad" style="margin-top:14px">
+    <div class="search">${ICONS.search}<input id="q" placeholder="Search Instamart" value="${esc(S.q)}" autocomplete="off"><button class="mic" data-act="voice" aria-label="Describe what you want">${ICONS.mic}</button></div>
+    ${S.settings.source==='live'?`<div class="small" style="margin-top:6px;color:${liveProducts?'var(--green)':'var(--ink3)'}">● ${esc(liveStatus||'Live Instamart via MCP bridge')}</div>`:''}
+    <div class="cats" style="margin-top:12px">${CATS.map(c=>`<button class="chip ${S.cat===c?'on':''}" data-act="cat" data-v="${c}">${c}</button>`).join('')}</div>
+  </div>
+  <div class="pad grid" style="margin-top:12px;padding-bottom:12px">${list.length?list.map(prodCard).join(''):`<div class="muted" style="grid-column:1/-1;text-align:center;padding:30px 0">No matches. Try "chips" or "coffee".</div>`}</div>
+  ${cnt?`<div class="cartbar"><button class="btn" data-act="review"><span>${cnt} item${cnt>1?'s':''} · ${rs(b.total)}</span><span>Review &amp; pay ›</span></button></div>`:''}
+  `}`;
+}
+function filtered(){
+  const q=S.q.trim().toLowerCase();
+  return products().filter(p=>(S.cat==='All'||p.cat===S.cat) && (!q || (p.name+' '+(p.tags||[]).join(' ')+' '+p.cat).toLowerCase().includes(q)));
+}
+function prodCard(p){
+  const q=S.cart[p.id]||0;
+  return `<div class="prod">
+    <div class="pimg" style="background:${p.bg||'#F4F4F6'}">${p.img?`<img src="${esc(p.img)}" alt="">`:p.em||'🛒'}</div>
+    <div class="pname">${esc(p.name)}</div>
+    <div class="pq">${esc(p.qty||'')}</div>
+    <div class="row between"><div><b>${rs(p.price)}</b>${p.mrp>p.price?` <span class="strike small">${rs(p.mrp)}</span>`:''}</div></div>
+    ${q?`<div class="qty"><button data-act="dec" data-v="${p.id}">−</button><span>${q}</span><button data-act="inc" data-v="${p.id}">+</button></div>`:`<button class="add" data-act="inc" data-v="${p.id}">ADD</button>`}
+  </div>`;
+}
+
+function ReviewSheet(){
+  const p=S.pool, joining = !p.mine;
+  const ordersAfter = p.orders + (joining && !p.hostedByMe ? 1 : 0);
+  const b=bill(ordersAfter), solo=bill(1);
+  return `<div class="grab"></div>
+  <div class="h2">Your order</div>
+  <div class="small muted">${p.hostedByMe?'Opens your pool':'Joins '+esc(p.host)+'\'s pool'} · ${esc(p.drop)}</div>
+  <div style="margin-top:12px">${cartLines().map(l=>`<div class="row between" style="padding:7px 0"><div class="row" style="gap:8px"><span style="font-size:20px">${l.p.em||'🛒'}</span><div><div style="font-weight:600;font-size:13px">${esc(l.p.name)}</div><div class="small faint">${esc(l.p.qty||'')}</div></div></div><div class="row" style="gap:10px"><div class="qty" style="width:84px;height:28px"><button style="height:28px;width:28px" data-act="dec" data-v="${l.p.id}">−</button><span>${l.q}</span><button style="height:28px;width:28px" data-act="inc" data-v="${l.p.id}">+</button></div><b style="width:52px;text-align:right">${rs(l.p.price*l.q)}</b></div></div>`).join('')}</div>
+  <div class="hr"></div>
+  <div class="bill">
+    <div class="row"><span class="muted">Item total</span><span>${rs(b.items)}</span></div>
+    <div class="row"><span class="muted">Delivery fee</span><span>${b.delivery===0&&solo.delivery>0?`<span class="strike">${rs(solo.delivery)}</span><b style="color:var(--green)">FREE</b>`:rs(b.delivery)}</span></div>
+    <div class="row"><span class="muted">Handling fee</span><span>${b.handling===0?`<span class="strike">${rs(SOLO.handling)}</span><b style="color:var(--green)">FREE</b>`:rs(b.handling)}</span></div>
+    ${b.disc?`<div class="row"><span style="color:var(--green);font-weight:700">Pool discount (${b.tier.pct}%)</span><span style="color:var(--green);font-weight:700">−${rs(b.disc)}</span></div>`:''}
+    <div class="hr"></div>
+    <div class="row"><b>To pay</b><b style="font-size:17px">${rs(b.total)}</b></div>
+  </div>
+  ${b.saved>0?`<div class="tag green" style="margin-top:10px;width:100%;justify-content:center;padding:8px">You save ${rs(b.saved)} vs ordering alone</div>`:''}
+  <div class="small faint" style="margin-top:8px">If the pool grows past ${nextTier(ordersAfter)?nextTier(ordersAfter).n:'the last tier'} orders before it closes, the extra discount is refunded to you.</div>
+  <button class="btn" style="margin-top:14px" data-act="pay">Pay ${rs(b.total)} · UPI</button>
+  <div class="small faint" style="text-align:center;margin-top:8px">Simulated payment · no real money moves</div>`;
+}
+function PaySheet(){
+  return `<div class="grab"></div><div style="text-align:center;padding:24px 0 10px">
+    <div style="width:44px;height:44px;border-radius:50%;border:4px solid var(--orange-l);border-top-color:var(--orange);margin:0 auto;animation:spin 0.8s linear infinite"></div>
+    <div style="font-weight:800;margin-top:14px">Confirming payment…</div><div class="small muted">Simulated UPI</div></div>
+    <style>@keyframes spin{to{transform:rotate(360deg)}}</style>`;
+}
+
+function Joined(){
+  const p=S.pool, b=S.paid;
+  return `<div class="success fadein">
+    <div class="tick"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div class="h1" style="margin-top:20px">${p.hostedByMe?'Pool is live!':'You\'re in!'}</div>
+    <div class="muted" style="margin-top:6px">${p.hostedByMe?'Hostel 5 has been notified. Your order goes out when the timer ends, even if nobody joins.':`Your order joins ${esc(p.host)}'s pool. It goes out with everyone else's when the timer ends.`}</div>
+    <div class="card" style="width:100%;margin-top:22px;text-align:left">
+      <div class="row between"><span class="muted">Paid</span><b>${rs(b.total)}</b></div>
+      ${b.saved>0?`<div class="row between" style="margin-top:6px"><span class="muted">Saved vs ordering alone</span><b style="color:var(--green)">${rs(b.saved)}</b></div>`:`<div class="row between" style="margin-top:6px"><span class="muted">Savings</span><b style="color:var(--green)">Refunded as people join</b></div>`}
+      <div class="row between" style="margin-top:6px"><span class="muted">Pool closes in</span><b class="timer" data-timer>${mmss(left())}</b></div>
+      ${p.hostedByMe?`<div class="hr"></div><div class="small muted">🎁 Host bonus: ₹15 cashback if 3+ people join your pool.</div>`:''}
+    </div>
+    <button class="btn" style="margin-top:20px" data-act="openPool">${p.hostedByMe?'Watch your pool':'Back to pool'}</button>
+    <button class="btn ghost" style="margin-top:10px" data-act="endPool">Demo: end timer now</button>
+  </div>`;
+}
+
+function Track(){
+  const tr=S.track; if(!tr) return Orders();
+  const steps=[
+    ['Pool closed',`${tr.orders} orders from Hostel 5 in one batch`],
+    ['Packing at the store',`${tr.orders} separate bags, each labelled with a name`],
+    ['1 rider on the way','Carrying every bag in this pool'],
+    ['At Hostel 5 main gate','Show your OTP to collect your bag'],
+    ['Collected','Handed over with your OTP'],
+  ];
+  const st=tr.stage;
+  return `
+  <div class="topbar line"><button class="back" data-act="tab" data-v="orders">${ICONS.back}</button><div style="flex:1;font-weight:800">Pool ${esc(tr.id)}</div><span class="tag ${st>=4?'green':'orange'}">${st>=4?'Delivered':'Live'}</span></div>
+  <div class="pad" style="margin-top:14px">
+    <div class="card" style="text-align:center">
+      <div class="small muted" style="font-weight:700;letter-spacing:.5px">YOUR BAG</div>
+      <div class="bags">${Array.from({length:tr.orders},(_,i)=>`<div class="bag ${i===tr.bag-1?'me':''}">${i+1}</div>`).join('')}</div>
+      <div style="font-weight:800">Bag ${tr.bag} of ${tr.orders} · ${esc(S.me.name)}</div>
+      ${st>=3&&st<4?`<div class="small muted" style="margin-top:10px">Show this OTP to the rider</div><div class="otp">${tr.otp.split('').map(d=>`<span>${d}</span>`).join('')}</div><button class="btn" style="margin-top:10px;height:42px" data-act="collect">Demo: rider scans OTP</button>`:''}
+      ${st<3?`<div class="small muted" style="margin-top:8px">Your OTP appears when the rider reaches the gate. Nobody else can collect your bag.</div>`:''}
+      ${st>=4?`<div class="tag green" style="margin-top:10px;padding:8px 12px">✓ Collected with OTP</div>`:''}
+    </div>
+  </div>
+  <div class="pad" style="margin-top:18px"><div class="steps">
+    ${steps.map((s,i)=>`<div class="step ${i<st?'done':i===st?(st>=4?'done':'now'):'todo'}"><b>${s[0]}</b><span>${s[1]}</span></div>`).join('')}
+  </div></div>
+  <div class="pad" style="margin-bottom:24px"><div class="card" style="background:var(--green-l);box-shadow:none">
+    <div class="row between"><b>This pool</b><span class="small muted">${tr.orders} orders</span></div>
+    <div class="row between" style="margin-top:8px"><span class="muted">Rider trips</span><b>1 instead of ${tr.orders}</b></div>
+    <div class="row between" style="margin-top:4px"><span class="muted">You saved</span><b style="color:var(--green)">${rs(tr.saved)}</b></div>
+  </div></div>`;
+}
+
+function Orders(){
+  const tr=S.track;
+  const total=S.history.reduce((a,h)=>a+h.saved,0)+(tr?tr.saved:0);
+  return `
+  <div class="pad" style="padding-top:12px"><div class="h1">Orders</div></div>
+  <div class="pad" style="margin-top:12px"><div class="card row between" style="background:var(--ink);color:#fff">
+    <div><div class="small" style="opacity:.7">Saved with pools this month</div><div style="font-size:26px;font-weight:800">${rs(total)}</div></div><div style="font-size:34px">🛵</div></div></div>
+  ${tr?`<div class="pad" style="margin-top:16px"><div class="small faint" style="font-weight:700;letter-spacing:.5px">ACTIVE</div>
+    <button class="card row" style="width:100%;text-align:left;margin-top:8px" data-act="openTrack"><div style="font-size:26px">📦</div><div style="flex:1"><b>Pool ${esc(tr.id)}</b><div class="small muted">Bag ${tr.bag} of ${tr.orders} · ${['Pool closed','Packing','Rider on the way','At the gate','Delivered'][Math.min(tr.stage,4)]}</div></div>${ICONS.chev}</button></div>`:''}
+  ${S.paid && !S.track && S.pool.mine?`<div class="pad" style="margin-top:16px"><button class="card row" style="width:100%;text-align:left" data-act="openPool"><div style="font-size:26px">⏳</div><div style="flex:1"><b>Waiting for pool to close</b><div class="small muted">${esc(S.pool.host)}'s pool · <span class="timer" data-timer>${mmss(left())}</span> left</div></div>${ICONS.chev}</button></div>`:''}
+  <div class="pad" style="margin-top:16px"><div class="small faint" style="font-weight:700;letter-spacing:.5px">PAST POOLS</div>
+  <div class="list">${S.history.map(h=>`<div class="item"><div style="font-size:22px">🛍️</div><div style="flex:1"><b>Pool ${esc(h.id)}</b><div class="small muted">${h.date} · ${h.items} items · ${h.orders} orders in pool</div></div><div style="text-align:right"><b>${rs(h.total)}</b><div class="small" style="color:var(--green);font-weight:700">saved ${rs(h.saved)}</div></div></div>`).join('')}</div></div>`;
+}
+
+function Profile(){
+  const s=S.settings;
+  return `
+  <div class="pad row" style="padding-top:14px;gap:14px">
+    <div class="avatar" style="width:56px;height:56px;font-size:22px;background:var(--orange)">G</div>
+    <div><div class="h2">${esc(S.me.name)}</div><div class="small muted">COEP Technological University · ${esc(S.me.hostel)}, ${esc(S.me.wing)}</div><div class="verified" style="margin-top:2px">${ICONS.check} Verified via Student Rewards</div></div>
+  </div>
+  <div class="pad list" style="margin-top:14px">
+    <button class="item" data-act="toggleNotify"><div style="flex:1"><b>Pool alerts from my hostel</b><div class="small muted">Get notified when someone in Hostel 5 opens a pool</div></div><div class="toggle ${s.notify?'on':''}"></div></button>
+    <div class="item" style="align-items:flex-start"><div style="flex:1"><b>Privacy</b><div class="small muted">Pool members see your first name initial and wing only. Your items and payment are never shared.</div></div></div>
+    <button class="item" data-act="leave"><div style="flex:1"><b>Leave Hostel 5 community</b><div class="small muted">Stop seeing pools from this hostel</div></div>${ICONS.chev}</button>
+  </div>
+  <div class="sep"></div>
+  <div class="pad"><div class="small faint" style="font-weight:700;letter-spacing:.5px">FOR THE DEMO</div></div>
+  <div class="pad list">
+    <button class="item" data-act="ops"><div style="font-size:22px">📊</div><div style="flex:1"><b>Swiggy ops view</b><div class="small muted">Rider trips saved and pool economics for Hostel 5</div></div>${ICONS.chev}</button>
+    <div class="item" style="flex-direction:column;align-items:stretch;gap:10px">
+      <div><b>Product data</b><div class="small muted">Demo catalogue, or live Instamart search through the local MCP bridge</div></div>
+      <div class="seg" style="grid-template-columns:1fr 1fr"><button class="${s.source==='demo'?'on':''}" data-act="source" data-v="demo">Demo data</button><button class="${s.source==='live'?'on':''}" data-act="source" data-v="live">Live via MCP</button></div>
+      ${s.source==='live'?`<input class="fieldin" id="bridge" value="${esc(s.bridge)}"><button class="btn dark" style="height:40px" data-act="testBridge">Test connection</button><div class="small" style="color:${liveProducts?'var(--green)':'var(--ink2)'}">${esc(liveStatus||'Run the bridge (see README), then test.')}</div>`:''}
+    </div>
+    <button class="item" data-act="replayBanner"><div style="font-size:22px">🔔</div><div style="flex:1"><b>Replay pool notification</b></div>${ICONS.chev}</button>
+    <button class="item" data-act="reset"><div style="font-size:22px">↺</div><div style="flex:1"><b style="color:#D33">Reset demo</b><div class="small muted">Back to the starting state before recording</div></div></button>
+  </div>
+  <div class="concept">Plus One · concept prototype for Swiggy Food for Thought 2.0<br>Not an official Swiggy product. Payments are simulated.</div>`;
+}
+
+function Ops(){
+  const c=S.settings.costPerTrip;
+  const orders=42, pooledOrders=31, pools=7, trips=orders-pooledOrders+pools, saved=orders-trips;
+  const discounts=pooledOrders*7; // avg ₹7 discount+waived fees per pooled order (illustrative)
+  const gross=saved*c;
+  const week=[18,22,15,24,30,41,36];
+  const max=Math.max(...week);
+  return `
+  <div class="topbar line"><button class="back" data-act="tab" data-v="profile">${ICONS.back}</button><div style="flex:1"><div style="font-weight:800">Ops view · Hostel 5</div><div class="small muted">Today · simulated data</div></div></div>
+  <div class="pad grid" style="margin-top:14px">
+    <div class="stat"><b>${orders}</b><span>Instamart orders</span></div>
+    <div class="stat"><b>${pooledOrders}</b><span>in ${pools} pools</span></div>
+    <div class="stat"><b>${trips}</b><span>rider trips (vs ${orders})</span></div>
+    <div class="stat" style="background:var(--green-l)"><b style="color:var(--green)">${saved}</b><span>trips saved</span></div>
+  </div>
+  <div class="pad" style="margin-top:14px"><div class="card">
+    <b>Pool economics</b>
+    <div class="row between" style="margin-top:10px"><span class="muted">Cost per rider trip</span><span class="row" style="gap:4px">₹<input class="fieldin" id="cpt" type="number" value="${c}" style="width:70px;height:32px;text-align:right"></span></div>
+    <div class="row between" style="margin-top:8px"><span class="muted">Delivery cost saved</span><b>${rs(gross)}</b></div>
+    <div class="row between" style="margin-top:6px"><span class="muted">Passed back as discounts</span><b>−${rs(discounts)}</b></div>
+    <div class="hr"></div>
+    <div class="row between"><b>Net saved for Swiggy</b><b style="color:${gross-discounts>=0?'var(--green)':'#D33'}">${rs(gross-discounts)}</b></div>
+    <div class="small faint" style="margin-top:8px">Edit the trip cost to match your research. Discounts assume ~₹7 per pooled order.</div>
+  </div></div>
+  <div class="pad" style="margin:14px 0 24px"><div class="card">
+    <b>Pooled orders this week</b>
+    <div class="bars">${week.map(v=>`<div style="height:100%"><i style="height:${v/max*100}%"></i></div>`).join('')}</div>
+    <div class="bars-l">${['M','T','W','T','F','S','S'].map(d=>`<span>${d}</span>`).join('')}</div>
+    <div class="small muted" style="margin-top:8px">Sunday spikes when the mess is closed at dinner.</div>
+  </div></div>`;
+}
+
+function HostSheet(){
+  const h=S.hostDraft||{win:10,drop:'Hostel 5 main gate'};
+  return `<div class="grab"></div>
+  <div class="h2">Start a pool</div>
+  <div class="small muted">Everyone in Hostel 5 with pool alerts on gets notified.</div>
+  <div style="font-weight:700;margin:16px 0 8px">Store</div>
+  <button class="opt on"><div class="radio"></div><div style="flex:1"><b>Instamart</b><div class="small muted">Snacks, drinks, essentials · one store, one rider</div></div></button>
+  <div style="font-weight:700;margin:14px 0 8px">Keep it open for</div>
+  <div class="seg">${[5,10,15].map(m=>`<button class="${h.win===m?'on':''}" data-act="hwin" data-v="${m}">${m} min</button>`).join('')}</div>
+  <div style="font-weight:700;margin:16px 0 8px">Drop point</div>
+  ${['Hostel 5 main gate','Hostel 5 Wing B entrance'].map(d=>`<button class="opt ${h.drop===d?'on':''}" data-act="hdrop" data-v="${d}"><div class="radio"></div><b>${d}</b></button>`).join('')}
+  <div class="privacy" style="margin-top:8px">${ICONS.lock}<div>You won't see what others order, and they won't see yours. If nobody joins, your order goes out as normal.</div></div>
+  <button class="btn" style="margin-top:16px" data-act="hostGo">Choose my items</button>`;
+}
+
+function VoiceSheet(){
+  const v=S.voice||{};
+  return `<div class="grab"></div>
+  <div class="voice">
+    <div class="h2">What are you in the mood for?</div>
+    <div class="small muted">Say it like you'd tell a friend. Mention a budget if you have one.</div>
+    <button class="bigmic ${v.rec?'rec':''}" data-act="listen">${ICONS.mic.replace('width="18" height="18"','')}</button>
+    <div class="said">${v.text?'“'+esc(v.text)+'”':(v.rec?'Listening…':'Tap to speak')}</div>
+    ${!v.text?`<div class="row" style="flex-wrap:wrap;justify-content:center;gap:6px">${['something spicy under ₹60','cold drink and something sweet','exam night, need caffeine','healthy and filling under ₹120'].map(x=>`<button class="chip" data-act="vtry" data-v="${x}">${x}</button>`).join('')}</div>`:''}
+    <div class="row" style="width:100%;gap:8px"><input class="fieldin" id="vtext" placeholder="Or type it here"><button class="mic" style="width:40px;height:40px" data-act="vsubmit">›</button></div>
+  </div>
+  ${v.results?`<div style="margin-top:10px">${v.results.length?v.results.map(p=>`<div class="sugg"><div class="pimg" style="background:${p.bg||'#F4F4F6'}">${p.em||'🛒'}</div><div style="flex:1"><div style="font-weight:700;font-size:13px">${esc(p.name)}</div><div class="small muted">${esc(p.qty||'')} · ${rs(p.price)}</div></div>${S.cart[p.id]?`<span class="tag green">Added</span>`:`<button class="add" style="width:64px" data-act="vadd" data-v="${p.id}">ADD</button>`}</div>`).join(''):'<div class="muted" style="text-align:center;padding:12px">Nothing matched. Try different words.</div>'}
+  ${v.results.length?`<button class="btn" style="margin-top:12px" data-act="closeSheet">Done</button>`:''}</div>`:''}`;
+}
+
+/* ---------- render ---------- */
+function render(){
+  const v=S.view, t=S.tab;
+  let html;
+  if(v==='pool') html=Pool();
+  else if(v==='joined') html=Joined();
+  else if(v==='track') html=Track();
+  else if(v==='ops') html=Ops();
+  else if(t==='orders') html=Orders();
+  else if(t==='profile') html=Profile();
+  else html=Home();
+  const sc=$('#screen'), top=sc.scrollTop, focused=document.activeElement && document.activeElement.id;
+  sc.innerHTML=html;
+  sc.scrollTop=top;
+  if(focused==='q'){ const q=$('#q'); if(q){ q.focus(); q.setSelectionRange(q.value.length,q.value.length);} }
+  const navTab = v==='pool'||v==='joined' ? 'pool' : v==='track' ? 'orders' : v==='ops' ? 'profile' : t;
+  const live=!S.pool.closed && left()>0;
+  $('#nav').innerHTML = [['home','Home'],['pool','Pool'],['orders','Orders'],['profile','Profile']].map(([k,l])=>
+    `<button class="${navTab===k?'on':''}" data-act="${k==='pool'?'openPool':'tab'}" data-v="${k}">${ICONS[k]}${l}${k==='pool'&&live?'<span class="dot"></span>':''}</button>`).join('');
+  bindInputs();
+}
+function renderSheet(kind){
+  const o=$('#overlay');
+  if(!kind){ o.innerHTML=''; S.sheet=null; return; }
+  S.sheet=kind;
+  const body = kind==='review'?ReviewSheet(): kind==='pay'?PaySheet(): kind==='host'?HostSheet(): kind==='voice'?VoiceSheet():'';
+  const existing=o.querySelector('.sheet');
+  if(existing){ existing.innerHTML=body; }
+  else o.innerHTML=`<div class="scrim" data-act="closeSheet"></div><div class="sheet">${body}</div>`;
+  const vt=$('#vtext'); if(vt) vt.addEventListener('keydown',e=>{ if(e.key==='Enter') runVoice(vt.value); });
+}
+function bindInputs(){
+  const q=$('#q'); if(q) q.oninput=e=>{ S.q=e.target.value; if(S.settings.source==='live') liveSearch(S.q); else render(); };
+  const br=$('#bridge'); if(br) br.onchange=e=>{ S.settings.bridge=e.target.value.trim(); save(); };
+  const cpt=$('#cpt'); if(cpt) cpt.onchange=e=>{ S.settings.costPerTrip=Math.max(0,+e.target.value||0); save(); render(); };
+}
+
+/* ---------- actions ---------- */
+const A = {
+  tab:(v)=>{ renderSheet(null); tab(v); },
+  openPool:()=>{ renderSheet(null); hideBanner(); if(S.pool.closed){ S.track?go('track'):tab('home'); toast('That pool has closed'); return; } go('pool'); },
+  openBanner:()=>{ A.openPool(); },
+  cat:(v)=>{ S.cat=v; render(); },
+  inc:(id)=>{ S.cart[id]=(S.cart[id]||0)+1; rememberMeta(id); save(); render(); if(S.sheet==='review') renderSheet('review'); },
+  dec:(id)=>{ S.cart[id]=Math.max(0,(S.cart[id]||0)-1); if(!S.cart[id]) delete S.cart[id]; save(); render(); if(S.sheet==='review'){ cartCount()?renderSheet('review'):renderSheet(null);} },
+  review:()=>renderSheet('review'),
+  closeSheet:()=>{ renderSheet(null); render(); },
+  pay:()=>{
+    const p=S.pool, joining=!p.hostedByMe;
+    const after=p.orders+(joining?1:0);
+    const b=bill(after);
+    renderSheet('pay');
+    setTimeout(()=>{
+      if(joining){ p.orders=after; p.feed.push({t:'Someone from Wing B joined',a:'j'}); }
+      p.mine=true;
+      S.paid={total:b.total,saved:b.saved,items:cartCount(),at:Date.now()};
+      save(); renderSheet(null); go('joined');
+      const t=tierFor(p.orders); if(t && (!tierFor(p.orders-1)||tierFor(p.orders-1).n!==t.n)) setTimeout(()=>toast('🎉 Your join unlocked '+t.label+' for everyone'),600);
+    },1300);
+  },
+  endPool:()=>closePool(),
+  startHost:()=>{ S.hostDraft={win:10,drop:'Hostel 5 main gate'}; renderSheet('host'); },
+  hwin:(v)=>{ S.hostDraft.win=+v; renderSheet('host'); },
+  hdrop:(v)=>{ S.hostDraft.drop=v; renderSheet('host'); },
+  hostGo:()=>{
+    const h=S.hostDraft;
+    S.pool={id:'H5-'+(413+Math.floor(Math.random()*80)),host:'You',hostWing:S.me.wing,drop:h.drop,endsAt:Date.now()+h.win*60000,orders:1,mine:false,closed:false,hostedByMe:true,feed:[{t:'You opened a pool',a:'host'}]};
+    S.cart={}; S.paid=null; S.track=null; save(); renderSheet(null); go('pool'); toast('Pick your items, then pay to open the pool');
+  },
+  voice:()=>{ S.voice={}; renderSheet('voice'); },
+  listen:()=>listen(),
+  vtry:(v)=>runVoice(v),
+  vsubmit:()=>{ const vt=$('#vtext'); if(vt&&vt.value.trim()) runVoice(vt.value); },
+  vadd:(id)=>{ S.cart[id]=(S.cart[id]||0)+1; rememberMeta(id); save(); renderSheet('voice'); render(); },
+  openTrack:()=>go('track'),
+  collect:()=>{ if(S.track){ S.track.stage=4; save(); render(); toast('Bag collected. Enjoy!'); } },
+  toggleNotify:()=>{ S.settings.notify=!S.settings.notify; save(); render(); toast(S.settings.notify?'Pool alerts on':'Pool alerts off'); },
+  leave:()=>toast('Demo: this would remove you from Hostel 5 pools'),
+  ops:()=>go('ops'),
+  source:(v)=>{ S.settings.source=v; save(); if(v==='live') testBridge(); render(); },
+  testBridge:()=>testBridge(),
+  replayBanner:()=>{ tab('home'); setTimeout(showBanner,400); },
+  reset:()=>{ try{ localStorage.removeItem('plusone.v1'); }catch(e){} S=DEFAULT(); liveProducts=null; liveStatus=''; renderSheet(null); render(); toast('Demo reset'); setTimeout(showBanner,1200); },
+};
+function rememberMeta(id){ const p=findP(id); if(p && S.settings.source==='live'){ S.cartMeta=S.cartMeta||{}; S.cartMeta[id]=p; } }
+
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-act]'); if(!el) return;
+  const f=A[el.dataset.act]; if(f){ e.preventDefault(); f(el.dataset.v); }
+});
+
+/* ---------- pool lifecycle ---------- */
+function closePool(){
+  const p=S.pool;
+  if(p.closed) return;
+  p.closed=true; p.endsAt=Date.now();
+  if(!p.mine){ save(); render(); toast('Pool closed'); return; }
+  const bag = p.hostedByMe ? 1 : Math.max(2, p.orders-1);
+  // final saving re-computed at the pool's closing size; any extra discount is refunded
+  const fin = bill(p.orders);
+  const refund = Math.max(0, Math.round((S.paid.total - fin.total)*100)/100);
+  const finalSaved = S.paid.saved + refund;
+  if(refund>0) setTimeout(()=>toast('Pool grew to '+p.orders+' orders · '+rs(refund)+' refunded to you'),2600);
+  S.track={id:p.id,orders:p.orders,bag,otp:String(1000+Math.floor(Math.random()*9000)),stage:0,saved:finalSaved,start:Date.now()};
+  S.history.unshift({id:p.id,date:'Today',orders:p.orders,saved:Math.round(finalSaved),items:S.paid.items,total:Math.round(S.paid.total)});
+  S.cart={};
+  if(p.hostedByMe && p.orders>=4){ S.hostBonus+=15; setTimeout(()=>toast('🎁 Host bonus: ₹15 cashback earned'),1800); }
+  save(); go('track'); toast('Pool closed · '+p.orders+' orders, 1 rider');
+  advanceTrack();
+}
+function advanceTrack(){
+  clearTimeout(advanceTrack._t);
+  if(!S.track || S.track.stage>=3) return;
+  advanceTrack._t=setTimeout(()=>{ if(!S.track) return; S.track.stage++; save(); if(S.view==='track') render(); if(S.track.stage===3) toast('Rider is at Hostel 5 main gate'); advanceTrack(); }, 2600);
+}
+// simulated joins while the pool is open
+function simulateJoins(){
+  const p=S.pool;
+  if(p.closed || left()<=0) return;
+  const wings=['Wing A','Wing C','Wing D','Wing B'];
+  const chance = p.hostedByMe ? 0.5 : 0.35;
+  if(p.orders<9 && Math.random()<chance){
+    const before=tierFor(p.orders);
+    p.orders++; p.feed.push({t:'Someone from '+wings[Math.floor(Math.random()*wings.length)]+' joined',a:'j'});
+    const after=tierFor(p.orders);
+    save();
+    if(S.view==='pool'||S.tab==='home'&&!S.view) render();
+    if(after && (!before || after.n!==before.n)) toast('🎉 Pool hit '+after.n+' orders: '+after.label+' unlocked');
+    else if(S.view==='pool' || (S.tab==='home'&&!S.view)) toast(p.feed[p.feed.length-1].t);
+  }
+}
+
+/* ---------- timers ---------- */
+setInterval(()=>{
+  const d=new Date(); $('#clock').textContent=d.getHours()%12||12; $('#clock').textContent+=':'+String(d.getMinutes()).padStart(2,'0');
+  document.querySelectorAll('[data-timer]').forEach(el=>{ el.textContent = (!S.pool.closed && left()>0) ? mmss(left()) : 'Closed'; });
+  if(!S.pool.closed && left()<=0) closePool();
+},1000);
+setInterval(simulateJoins, 9000);
+
+/* ---------- banner ---------- */
+function showBanner(){
+  if(!S.settings.notify || S.pool.closed || S.pool.mine) return;
+  const p=S.pool;
+  $('#banner').innerHTML=`<div class="appico">+1</div><div style="flex:1"><div class="row between"><b style="font-size:13px">Plus One · Instamart</b><span class="small faint">now</span></div>
+    <div style="font-size:13px;font-weight:600;margin-top:2px">${p.hostedByMe?'Your pool is live':esc(p.host)+' is ordering from Instamart in Hostel 5'}</div>
+    <div class="small muted">${p.orders} orders in the pool · ${mmss(left())} left. Add yours for free delivery${nextTier(p.orders)&&nextTier(p.orders).pct?' and '+nextTier(p.orders).label:''}.</div></div>`;
+  $('#banner').classList.add('show');
+  clearTimeout(showBanner._t); showBanner._t=setTimeout(hideBanner,7000);
+}
+function hideBanner(){ $('#banner').classList.remove('show'); }
+
+/* ---------- voice / describe what you want ---------- */
+function listen(){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!SR){ toast('Voice not supported here. Type it or tap an example.'); const vt=$('#vtext'); if(vt) vt.focus(); return; }
+  const r=new SR(); r.lang='en-IN'; r.interimResults=true;
+  S.voice={rec:true}; renderSheet('voice');
+  r.onresult=e=>{ const txt=Array.from(e.results).map(x=>x[0].transcript).join(' '); S.voice.text=txt; const said=document.querySelector('.said'); if(said) said.textContent='“'+txt+'”'; if(e.results[e.results.length-1].isFinal){ runVoice(txt); } };
+  r.onerror=()=>{ S.voice.rec=false; renderSheet('voice'); toast('Could not hear you. Try typing.'); };
+  r.onend=()=>{ if(S.voice.rec && !S.voice.results){ S.voice.rec=false; renderSheet('voice'); } };
+  try{ r.start(); }catch(e){ toast('Mic unavailable'); }
+}
+const SYN = { snack:['chips','snack','namkeen'], munch:['snack','chips'], crispy:['crunchy','chips'], chatpata:['spicy','tangy'], teekha:['spicy'], meetha:['sweet'], thanda:['cold'],
+  caffeine:['caffeine','coffee','energy'], awake:['caffeine','energy'], exam:['exam','caffeine'], study:['exam','caffeine'], hungry:['filling','meal','noodles'], dinner:['dinner','meal','filling'],
+  healthy:['healthy','protein','fruit'], gym:['protein','healthy'], dessert:['sweet','dessert'], chocolate:['chocolate','sweet'], drink:['drink'], juice:['drink'], cold:['cold'], hot:['hot'], noodles:['noodles'], spicy:['spicy'], sweet:['sweet'], filling:['filling'], protein:['protein'], coffee:['coffee'], icecream:['icecream'], 'ice':['icecream','cold'] };
+async function runVoice(text){
+  text=(text||'').trim(); if(!text) return;
+  const lower=text.toLowerCase();
+  const m=lower.match(/(?:under|below|within|less than|upto|up to|max|₹|rs\.?|inr)\s*₹?\s*(\d{2,4})/) || lower.match(/(\d{2,4})\s*(?:rs|rupees|₹)/);
+  const budget=m?+m[1]:null;
+  const words=lower.replace(/[^a-z\s]/g,' ').split(/\s+/).filter(Boolean);
+  const want=new Set(); words.forEach(w=>{ (SYN[w]||[]).forEach(x=>want.add(x)); });
+  const exclude=new Set(); const notIdx=words.findIndex(w=>w==='not'||w==='no'||w==='without');
+  if(notIdx>=0 && words[notIdx+1]) (SYN[words[notIdx+1]]||[words[notIdx+1]]).forEach(x=>{ exclude.add(x); want.delete(x); });
+  let pool=products();
+  if(S.settings.source==='live'){ await liveSearch([...want][0]||words.slice(-1)[0]||'snacks', true); pool=liveProducts||CATALOGUE; }
+  let res=pool.map(p=>{ const tags=p.tags||[]; let score=0; want.forEach(w=>{ if(tags.includes(w)) score+=2; if(p.name.toLowerCase().includes(w)) score+=1; }); if(tags.some(t=>exclude.has(t))) score=-99; return {p,score}; })
+    .filter(x=>x.score>0 || (!want.size && x.score>=0)).filter(x=>!budget||x.p.price<=budget)
+    .sort((a,b)=>b.score-a.score||a.p.price-b.p.price).slice(0,4).map(x=>x.p);
+  S.voice={text,results:res,rec:false}; renderSheet('voice');
+}
+
+/* ---------- live Instamart via local MCP bridge ---------- */
+async function testBridge(){
+  liveStatus='Connecting to bridge…'; render();
+  try{
+    const r=await fetch(S.settings.bridge.replace(/\/$/,'')+'/api/status'); const j=await r.json();
+    if(!j.connected){ liveStatus=j.message||'Bridge running, but not signed in to Swiggy yet. Open '+S.settings.bridge+'/login'; liveProducts=null; render(); return; }
+    liveStatus='Connected · '+(j.address||'address found'); await liveSearch(S.q||'snacks',true);
+  }catch(e){ liveStatus='Bridge not reachable at '+S.settings.bridge+'. Using demo data.'; liveProducts=null; }
+  render();
+}
+let liveT;
+async function liveSearch(q,now){
+  clearTimeout(liveT);
+  const run=async()=>{
+    try{
+      const r=await fetch(S.settings.bridge.replace(/\/$/,'')+'/api/search?q='+encodeURIComponent(q||'snacks'));
+      const j=await r.json();
+      if(j.products && j.products.length){ liveProducts=j.products.map(p=>Object.assign({cat:'All',tags:[],em:'🛒',bg:'#F4F4F6'},p)); liveStatus='Live Instamart · '+j.products.length+' results for "'+(q||'snacks')+'"'; S.cat='All'; }
+      else { liveStatus='No live results for "'+q+'"'; }
+    }catch(e){ liveStatus='Live search failed, showing demo data'; liveProducts=null; }
+    if(S.view==='pool') render();
+  };
+  if(now) return run(); liveT=setTimeout(run,350);
+}
+
+/* ---------- boot ---------- */
+render();
+if(!S.shownBanner || (!S.pool.mine && !S.pool.closed)){ setTimeout(showBanner,1500); S.shownBanner=true; save(); }
+if(S.track && S.track.stage<3) advanceTrack();
+if(S.settings.source==='live') testBridge();
+</script>
+</body>
+</html>
