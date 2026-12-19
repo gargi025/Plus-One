@@ -15,8 +15,8 @@ npm install
 npm start                      # http://localhost:8787
 ```
 1. Open http://localhost:8787/login and sign in with your Swiggy phone number and OTP.
-2. Open http://localhost:8787/ (the bridge serves the prototype too).
-3. Go to Profile, choose **Live via MCP**, then **Test connection**.
+2. You're sent straight to the prototype with **Live via MCP** already on.
+3. To sign in again, stop the bridge, delete `bridge/.swiggy-auth.json`, run `npm start` and open /login.
 
 Product search in the pool screen now hits `search_products` on `mcp.swiggy.com/im` at your saved Swiggy address. To pick a specific saved address, set `ADDRESS_HINT=hostel` before `npm start`. Visit http://localhost:8787/api/tools to see every Instamart tool and its inputs.
 

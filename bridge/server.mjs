@@ -149,7 +149,7 @@ http.createServer(async (req, res) => {
     if (url.pathname === '/login') {
       pendingAuthUrl = null;
       const ok = await connect();
-      if (ok) return send(res, 200, '<p>Already signed in. You can close this tab.</p>', 'text/html');
+      if (ok) { res.writeHead(302, { Location: '/?live=1' }); return res.end(); }
       if (pendingAuthUrl) { res.writeHead(302, { Location: pendingAuthUrl }); return res.end(); }
       return send(res, 500, '<p>Could not start sign-in. Check the terminal.</p>', 'text/html');
     }
@@ -158,7 +158,7 @@ http.createServer(async (req, res) => {
       if (!code) return send(res, 400, '<p>No code in callback.</p>', 'text/html');
       await transport.finishAuth(code);
       await connect();
-      return send(res, 200, '<h3>Signed in to Swiggy.</h3><p>Go back to Plus One → Profile → Test connection.</p>', 'text/html');
+      res.writeHead(302, { Location: '/?live=1' }); return res.end();   // straight into the prototype, live mode on
     }
     if (url.pathname === '/api/status') {
       // only reconnect with saved tokens; never restart OAuth here (it would replace the pending code verifier)

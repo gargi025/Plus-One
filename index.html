@@ -908,6 +908,16 @@ async function liveSearch(q,now){
 }
 
 /* ---------- boot ---------- */
+// Arriving from the bridge after Swiggy sign-in (?live=1): switch to live data from this bridge.
+try{
+  const qs=new URLSearchParams(location.search);
+  if(qs.has('live')){
+    S.settings.source='live';
+    if(location.protocol.startsWith('http')) S.settings.bridge=location.origin;
+    save(); history.replaceState(null,'',location.pathname);
+    setTimeout(()=>toast('Signed in to Swiggy · live Instamart data on'),900);
+  }
+}catch(e){}
 render();
 if(!S.shownBanner || (!S.pools.live.mine && !S.pools.live.closed)){ setTimeout(showBanner,1500); S.shownBanner=true; save(); }
 if(S.track && S.track.stage<3) advanceTrack();
