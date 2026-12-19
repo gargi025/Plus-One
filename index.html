@@ -238,33 +238,59 @@ const CATALOGUE = [
 ];
 const CATS = ['All','Chips','Instant','Drinks','Sweets','Healthy'];
 
-/* ---------- pool economics (illustrative, editable in Ops view) ---------- */
-const SOLO = { freeAbove:199, delivery:30, handling:10 };   // single small order
-const TIERS = [                                               // by orders in pool
-  {n:3, label:'Free delivery', pct:0},
-  {n:5, label:'5% off',        pct:5},
-  {n:8, label:'10% off',       pct:10},
-];
+/* =========================================================
+   CONFIG — every placeholder number lives here.
+   Replace with your survey / gate-count / in-app fee data.
+   ========================================================= */
+const CONFIG = {
+  // Fees on a single small Instamart order (check in-app at your hostel address)
+  solo: { freeAbove:199, delivery:30, handling:10 },
+  // Group-savings tiers, by number of orders in a pool
+  tiers: [
+    {n:3, label:'Free delivery', pct:0},
+    {n:5, label:'5% off',        pct:5},
+    {n:8, label:'10% off',       pct:10},
+  ],
+  // Ops view (Hostel 5, today)
+  ops: { orders:42, pooledOrders:31, pools:7, discountPerPooledOrder:7, costPerTrip:40,
+         week:[18,22,15,24,30,41,36] },   // pooled orders Mon..Sun
+  // Leaderboards (this month). Hostel 5 and Gargi update live as pools close.
+  hostels: [ {name:'Hostel 2',trips:412}, {name:'Hostel 5',trips:388,me:true}, {name:'Hostel 1',trips:351},
+             {name:'Girls Hostel 1',trips:337}, {name:'Hostel 4',trips:296}, {name:'Hostel 3',trips:248} ],
+  hosts:   [ {name:'Ishita',wing:'Wing A',joined:34}, {name:'Rohan',wing:'Wing C',joined:29}, {name:'Ananya',wing:'Wing D',joined:27},
+             {name:'Gargi',wing:'Wing B',joined:22,me:true}, {name:'Siddharth',wing:'Wing A',joined:19}, {name:'Meera',wing:'Wing C',joined:15} ],
+  rewards: { hostel:'Free delivery on every pool for a week', host:'₹150 Instamart cashback' },
+  // Sunday Night Drop (mess closed at Sunday dinner)
+  sunday: { closeLabel:'Sat 10 PM', deliverLabel:'Sun 8 PM', orders:11 },
+};
+const SOLO = CONFIG.solo, TIERS = CONFIG.tiers;
 
 /* ---------- state ---------- */
 const DEFAULT = () => ({
   tab:'home', view:null,             // view overrides tab (pool, host, track, ops...)
   me:{name:'Gargi S.', hostel:'COEP Hostel 5', wing:'Wing B'},
-  pool:{ id:'H5-0412', host:'Ishita', hostWing:'Wing A', drop:'Hostel 5 main gate', endsAt:Date.now()+9*60*1000+12000, orders:4, mine:false, closed:false, hostedByMe:false,
-         feed:[{t:'Ishita opened a pool',a:'host'},{t:'Someone from Wing C joined',a:'j'},{t:'Someone from Wing A joined',a:'j'},{t:'Someone from Wing B joined',a:'j'}] },
-  cart:{}, paid:null, track:null,
+  active:'live',
+  pools:{
+    live:{ id:'H5-0412', host:'Ishita', hostWing:'Wing A', drop:'Hostel 5 main gate', endsAt:Date.now()+9*60*1000+12000, orders:4, mine:false, closed:false, hostedByMe:false, cart:{}, paid:null,
+           feed:[{t:'Ishita opened a pool',a:'host'},{t:'Someone from Wing C joined',a:'j'},{t:'Someone from Wing A joined',a:'j'},{t:'Someone from Wing B joined',a:'j'}] },
+    sunday:{ id:'H5-SUN', host:'Sunday Night Drop', hostWing:'', drop:'Hostel 5 main gate', scheduled:true, closeLabel:CONFIG.sunday.closeLabel, deliverLabel:CONFIG.sunday.deliverLabel,
+           endsAt:Date.now()+3*24*3600*1000, orders:CONFIG.sunday.orders, mine:false, closed:false, hostedByMe:false, cart:{}, paid:null,
+           feed:[{t:'Sunday Night Drop opened for Hostel 5',a:'host'}] },
+  },
+  track:null,
+  hostels:JSON.parse(JSON.stringify(CONFIG.hostels)), hosts:JSON.parse(JSON.stringify(CONFIG.hosts)), boardTab:'hostels',
   history:[
     {id:'H5-0398',date:'Fri, 11 Dec',orders:6,saved:44,items:4,total:212},
     {id:'H5-0371',date:'Sun, 6 Dec', orders:9,saved:61,items:5,total:318},
   ],
   hostBonus:0,
   cat:'All', q:'',
-  settings:{ notify:true, source:'demo', bridge:'http://localhost:8787', costPerTrip:40 },
+  settings:{ notify:true, source:'demo', bridge:'http://localhost:8787', costPerTrip:CONFIG.ops.costPerTrip },
   shownBanner:false,
 });
 let S;
-function load(){ try{ const raw=localStorage.getItem('plusone.v1'); S = raw?Object.assign(DEFAULT(),JSON.parse(raw)):DEFAULT(); }catch(e){ S=DEFAULT(); } }
-function save(){ try{ localStorage.setItem('plusone.v1',JSON.stringify(S)); }catch(e){} }
+function load(){ try{ const raw=localStorage.getItem('plusone.v2'); S = raw?Object.assign(DEFAULT(),JSON.parse(raw)):DEFAULT(); }catch(e){ S=DEFAULT(); } }
+function save(){ try{ localStorage.setItem('plusone.v2',JSON.stringify(S)); }catch(e){} }
 load();
 let liveProducts=null, liveStatus='';
 
@@ -274,7 +300,7 @@ const rs = n=>'₹'+(Math.round(n*100)/100).toLocaleString('en-IN',{maximumFract
 const esc = s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function products(){ return (S.settings.source==='live' && liveProducts) ? liveProducts : CATALOGUE; }
 function findP(id){ return products().find(p=>p.id===id) || CATALOGUE.find(p=>p.id===id) || (S.cartMeta||{})[id]; }
-function cartLines(){ return Object.entries(S.cart).filter(([,q])=>q>0).map(([id,q])=>({p:findP(id),q})).filter(l=>l.p); }
+function cartLines(){ return Object.entries(P().cart).filter(([,q])=>q>0).map(([id,q])=>({p:findP(id),q})).filter(l=>l.p); }
 function cartCount(){ return cartLines().reduce((a,l)=>a+l.q,0); }
 function itemTotal(){ return cartLines().reduce((a,l)=>a+l.p.price*l.q,0); }
 function tierFor(n){ let t=null; TIERS.forEach(x=>{ if(n>=x.n) t=x; }); return t; }
@@ -290,7 +316,9 @@ function bill(ordersInPool){
   const total = items + delivery + handling - disc;
   return {items, soloDelivery, delivery, handling, disc, total, soloTotal, saved: soloTotal-total, tier:t};
 }
-function left(){ return Math.max(0, S.pool.endsAt-Date.now()); }
+function P(){ return S.pools[S.active]||S.pools.live; }
+function left(p=P()){ return Math.max(0, p.endsAt-Date.now()); }
+function tleft(p=P()){ return p.scheduled ? p.closeLabel : mmss(left(p)); }
 function mmss(ms){ const s=Math.ceil(ms/1000); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); }
 function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('show'),2300); }
 function go(view){ S.view=view; save(); render(); $('#screen').scrollTop=0; }
@@ -298,7 +326,8 @@ function tab(t){ S.tab=t; S.view=null; save(); render(); $('#screen').scrollTop=
 
 /* ---------- screens ---------- */
 function Home(){
-  const p=S.pool, l=left(), n=p.orders, nt=nextTier(n);
+  const p=S.pools.live, l=left(p), n=p.orders, nt=nextTier(n), sun=S.pools.sunday;
+  const rank=[...S.hostels].sort((a,b)=>b.trips-a.trips), myRank=rank.findIndex(h=>h.me)+1, ahead=rank[myRank-2];
   const live = !p.closed && l>0;
   return `
   <div class="pad row between" style="padding-top:8px">
@@ -315,15 +344,15 @@ function Home(){
   </div>
 
   ${live ? `
-  <div class="hero" style="margin-top:16px" data-act="openPool">
-    <div class="row between"><span class="live"><span class="pulse"></span>LIVE IN HOSTEL 5</span><span class="timer" data-timer style="font-size:15px">${mmss(l)}</span></div>
+  <div class="hero" style="margin-top:16px" data-act="openPool" data-v="live">
+    <div class="row between"><span class="live"><span class="pulse"></span>LIVE IN HOSTEL 5</span><span class="timer" data-timer="live" style="font-size:15px">${mmss(l)}</span></div>
     <div style="font-size:19px;font-weight:800;margin-top:12px;position:relative">${p.hostedByMe?'Your':esc(p.host)+'\'s'} Instamart pool</div>
     <div style="opacity:.9;font-size:13px;margin-top:2px;position:relative">Drop at ${esc(p.drop)} · ${n} orders so far</div>
     <div class="row between" style="margin-top:14px;position:relative">
-      <div class="stack">${stack(n)}</div>
+      <div class="stack">${stack(n,p)}</div>
       <div style="font-size:13px;font-weight:700">${tierFor(n)?'✓ '+tierFor(n).label+' unlocked':''}${nt?` · ${nt.n-n} more for ${nt.label}`:''}</div>
     </div>
-    <button class="btn" style="margin-top:14px;position:relative" data-act="openPool">${p.mine?'View my order':'Join this pool'}</button>
+    <button class="btn" style="margin-top:14px;position:relative" data-act="openPool" data-v="live">${p.mine?'View my order':'Join this pool'}</button>
   </div>` : `
   <div class="pad" style="margin-top:16px"><div class="card row" style="gap:14px">
     <div style="font-size:30px">🛵</div>
@@ -351,27 +380,36 @@ function Home(){
     </div>
   </div>
 
-  <div class="pad" style="margin:22px 0 24px">
-    <div class="card sched">
+  <div class="pad" style="margin-top:22px">
+    <button class="card sched" style="width:100%;text-align:left" data-act="openPool" data-v="sunday">
       <div class="em">🌙</div>
       <div style="flex:1">
-        <div class="row" style="gap:6px"><b>Sunday Night Drop</b><span class="tag orange">Scheduled</span></div>
-        <div class="small muted">Mess is closed on Sunday dinner. Pre-order by Sat 10 PM, one drop at 8 PM.</div>
+        <div class="row" style="gap:6px"><b>Sunday Night Drop</b><span class="tag orange">${sun.mine?'You\'re in':sun.closed?'Closed':'Scheduled'}</span></div>
+        <div class="small muted">Mess is closed for Sunday dinner. Pre-order by ${esc(sun.closeLabel)}, one drop at ${esc(sun.deliverLabel)}. ${sun.orders} orders so far.</div>
       </div>
-    </div>
+      ${ICONS.chev}
+    </button>
+  </div>
+
+  <div class="pad" style="margin:12px 0 24px">
+    <button class="card row" style="width:100%;text-align:left;gap:12px" data-act="board">
+      <div style="font-size:28px">🏆</div>
+      <div style="flex:1"><b>Hostel 5 is #${myRank} at COEP</b><div class="small muted">${ahead?`${ahead.trips-rank[myRank-1].trips} rider trips behind ${esc(ahead.name)} this month`:'Leading on rider trips saved this month'}</div></div>
+      ${ICONS.chev}
+    </button>
   </div>`;
 }
-function stack(n){
+function stack(n,pool=P()){
   const cols=['#FF7A45','#7C5CFF','#1BA672','#2D9CDB','#E2477A','#F5B942','#5B6475','#00A6A6'];
   const shown=Math.min(n,5); let h='';
-  for(let i=0;i<shown;i++) h+=`<span style="background:${cols[i%cols.length]}">${i===0?(S.pool.hostedByMe?'G':S.pool.host[0]):'+'}</span>`;
+  for(let i=0;i<shown;i++) h+=`<span style="background:${cols[i%cols.length]}">${i===0?(pool.hostedByMe?'G':pool.scheduled?'🌙':pool.host[0]):'+'}</span>`;
   if(n>5) h+=`<span style="background:rgba(0,0,0,.35)">+${n-5}</span>`;
   return h;
 }
 
 function Pool(){
-  const p=S.pool;
-  const l=left(), live=!p.closed && l>0;
+  const p=P();
+  const l=left(p), live=!p.closed && l>0;
   const t=tierFor(p.orders), nt=nextTier(p.orders);
   const last=TIERS[TIERS.length-1].n;
   const pct=Math.min(100, p.orders/last*100);
@@ -381,10 +419,10 @@ function Pool(){
   <div class="topbar line">
     <button class="back" data-act="tab" data-v="home">${ICONS.back}</button>
     <div style="flex:1">
-      <div style="font-weight:800">${p.hostedByMe?'Your':esc(p.host)+'\'s'} pool · Instamart</div>
-      <div class="small muted">${esc(p.drop)}</div>
+      <div style="font-weight:800">${p.scheduled?'Sunday Night Drop':(p.hostedByMe?'Your':esc(p.host)+'\'s')+' pool'} · Instamart</div>
+      <div class="small muted">${esc(p.drop)}${p.scheduled?' · '+esc(p.deliverLabel):''}</div>
     </div>
-    <div style="text-align:right"><div class="timer" data-timer style="color:var(--orange-d);font-size:16px">${live?mmss(l):'Closed'}</div><div class="small faint">${live?'left to join':''}</div></div>
+    <div style="text-align:right"><div class="timer" data-timer style="color:var(--orange-d);font-size:16px">${live?tleft(p):'Closed'}</div><div class="small faint">${live?(p.scheduled?'order by':'left to join'):''}</div></div>
   </div>
 
   <div class="pad" style="margin-top:14px">
@@ -392,7 +430,7 @@ function Pool(){
       <div class="row between">
         <div><div style="font-size:24px;font-weight:800">${p.orders} <span style="font-size:14px;color:var(--ink2);font-weight:600">${p.orders===1?'order':'orders'} in this pool</span></div>
         <div class="small muted">${t?'<span style="color:var(--green);font-weight:700">✓ '+t.label+' unlocked</span>':''}${nt?`${t?' · ':''}${nt.n-p.orders} more for <b>${nt.label}</b>`:' · Max savings reached'}</div></div>
-        <div class="stack">${stack(p.orders)}</div>
+        <div class="stack">${stack(p.orders,p)}</div>
       </div>
       <div class="tiers">
         <div class="track"><div class="fill" style="width:${pct}%"></div></div>
@@ -407,11 +445,11 @@ function Pool(){
 
   ${p.mine ? `
   <div class="pad" style="margin-top:14px"><div class="card">
-    <div class="row between"><b>You're in this pool</b><span class="tag green">Paid ${rs(S.paid.total)}</span></div>
-    <div class="small muted" style="margin-top:4px">${S.paid.items} items · goes out when the timer ends. Your bag and OTP appear in Orders.</div>
+    <div class="row between"><b>You're in this pool</b><span class="tag green">Paid ${rs(P().paid.total)}</span></div>
+    <div class="small muted" style="margin-top:4px">${P().paid.items} items · ${p.scheduled?'delivered '+esc(p.deliverLabel):'goes out when the timer ends'}. Your bag and OTP appear in Orders.</div>
     <div class="hr"></div>
     ${(p.feed||[]).slice(-4).reverse().map(f=>`<div class="small muted" style="padding:3px 0">• ${esc(f.t)}</div>`).join('')}
-    <button class="btn dark" style="margin-top:12px;height:42px" data-act="endPool">Demo: end timer now</button>
+    <button class="btn dark" style="margin-top:12px;height:42px" data-act="endPool">${p.scheduled?'Demo: skip to Sunday 8 PM':'Demo: end timer now'}</button>
   </div></div>` : `
   <div class="pad" style="margin-top:14px">
     <div class="search">${ICONS.search}<input id="q" placeholder="Search Instamart" value="${esc(S.q)}" autocomplete="off"><button class="mic" data-act="voice" aria-label="Describe what you want">${ICONS.mic}</button></div>
@@ -427,7 +465,7 @@ function filtered(){
   return products().filter(p=>(S.cat==='All'||p.cat===S.cat) && (!q || (p.name+' '+(p.tags||[]).join(' ')+' '+p.cat).toLowerCase().includes(q)));
 }
 function prodCard(p){
-  const q=S.cart[p.id]||0;
+  const q=P().cart[p.id]||0;
   return `<div class="prod">
     <div class="pimg" style="background:${p.bg||'#F4F4F6'}">${p.img?`<img src="${esc(p.img)}" alt="">`:p.em||'🛒'}</div>
     <div class="pname">${esc(p.name)}</div>
@@ -438,12 +476,12 @@ function prodCard(p){
 }
 
 function ReviewSheet(){
-  const p=S.pool, joining = !p.mine;
+  const p=P(), joining = !p.mine;
   const ordersAfter = p.orders + (joining && !p.hostedByMe ? 1 : 0);
   const b=bill(ordersAfter), solo=bill(1);
   return `<div class="grab"></div>
   <div class="h2">Your order</div>
-  <div class="small muted">${p.hostedByMe?'Opens your pool':'Joins '+esc(p.host)+'\'s pool'} · ${esc(p.drop)}</div>
+  <div class="small muted">${p.hostedByMe?'Opens your pool':p.scheduled?'Sunday Night Drop · '+esc(p.deliverLabel):'Joins '+esc(p.host)+'\'s pool'} · ${esc(p.drop)}</div>
   <div style="margin-top:12px">${cartLines().map(l=>`<div class="row between" style="padding:7px 0"><div class="row" style="gap:8px"><span style="font-size:20px">${l.p.em||'🛒'}</span><div><div style="font-weight:600;font-size:13px">${esc(l.p.name)}</div><div class="small faint">${esc(l.p.qty||'')}</div></div></div><div class="row" style="gap:10px"><div class="qty" style="width:84px;height:28px"><button style="height:28px;width:28px" data-act="dec" data-v="${l.p.id}">−</button><span>${l.q}</span><button style="height:28px;width:28px" data-act="inc" data-v="${l.p.id}">+</button></div><b style="width:52px;text-align:right">${rs(l.p.price*l.q)}</b></div></div>`).join('')}</div>
   <div class="hr"></div>
   <div class="bill">
@@ -467,19 +505,19 @@ function PaySheet(){
 }
 
 function Joined(){
-  const p=S.pool, b=S.paid;
+  const p=P(), b=P().paid;
   return `<div class="success fadein">
     <div class="tick"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
     <div class="h1" style="margin-top:20px">${p.hostedByMe?'Pool is live!':'You\'re in!'}</div>
-    <div class="muted" style="margin-top:6px">${p.hostedByMe?'Hostel 5 has been notified. Your order goes out when the timer ends, even if nobody joins.':`Your order joins ${esc(p.host)}'s pool. It goes out with everyone else's when the timer ends.`}</div>
+    <div class="muted" style="margin-top:6px">${p.scheduled?`You're on the Sunday Night Drop. Everything arrives together at ${esc(p.drop)}, ${esc(p.deliverLabel)}.`:p.hostedByMe?'Hostel 5 has been notified. Your order goes out when the timer ends, even if nobody joins.':`Your order joins ${esc(p.host)}'s pool. It goes out with everyone else's when the timer ends.`}</div>
     <div class="card" style="width:100%;margin-top:22px;text-align:left">
       <div class="row between"><span class="muted">Paid</span><b>${rs(b.total)}</b></div>
       ${b.saved>0?`<div class="row between" style="margin-top:6px"><span class="muted">Saved vs ordering alone</span><b style="color:var(--green)">${rs(b.saved)}</b></div>`:`<div class="row between" style="margin-top:6px"><span class="muted">Savings</span><b style="color:var(--green)">Refunded as people join</b></div>`}
-      <div class="row between" style="margin-top:6px"><span class="muted">Pool closes in</span><b class="timer" data-timer>${mmss(left())}</b></div>
+      <div class="row between" style="margin-top:6px"><span class="muted">${p.scheduled?'Order changes until':'Pool closes in'}</span><b class="timer" data-timer>${tleft(p)}</b></div>
       ${p.hostedByMe?`<div class="hr"></div><div class="small muted">🎁 Host bonus: ₹15 cashback if 3+ people join your pool.</div>`:''}
     </div>
     <button class="btn" style="margin-top:20px" data-act="openPool">${p.hostedByMe?'Watch your pool':'Back to pool'}</button>
-    <button class="btn ghost" style="margin-top:10px" data-act="endPool">Demo: end timer now</button>
+    <button class="btn ghost" style="margin-top:10px" data-act="endPool">${p.scheduled?'Demo: skip to Sunday 8 PM':'Demo: end timer now'}</button>
   </div>`;
 }
 
@@ -524,7 +562,8 @@ function Orders(){
     <div><div class="small" style="opacity:.7">Saved with pools this month</div><div style="font-size:26px;font-weight:800">${rs(total)}</div></div><div style="font-size:34px">🛵</div></div></div>
   ${tr?`<div class="pad" style="margin-top:16px"><div class="small faint" style="font-weight:700;letter-spacing:.5px">ACTIVE</div>
     <button class="card row" style="width:100%;text-align:left;margin-top:8px" data-act="openTrack"><div style="font-size:26px">📦</div><div style="flex:1"><b>Pool ${esc(tr.id)}</b><div class="small muted">Bag ${tr.bag} of ${tr.orders} · ${['Pool closed','Packing','Rider on the way','At the gate','Delivered'][Math.min(tr.stage,4)]}</div></div>${ICONS.chev}</button></div>`:''}
-  ${S.paid && !S.track && S.pool.mine?`<div class="pad" style="margin-top:16px"><button class="card row" style="width:100%;text-align:left" data-act="openPool"><div style="font-size:26px">⏳</div><div style="flex:1"><b>Waiting for pool to close</b><div class="small muted">${esc(S.pool.host)}'s pool · <span class="timer" data-timer>${mmss(left())}</span> left</div></div>${ICONS.chev}</button></div>`:''}
+  ${Object.entries(S.pools).filter(([k,p])=>p.mine&&!p.closed).map(([k,p])=>`<div class="pad" style="margin-top:16px"><button class="card row" style="width:100%;text-align:left" data-act="openPool" data-v="${k}"><div style="font-size:26px">${p.scheduled?'🌙':'⏳'}</div><div style="flex:1"><b>${p.scheduled?'Sunday Night Drop':'Waiting for pool to close'}</b><div class="small muted">${p.scheduled?'Arrives '+esc(p.deliverLabel):esc(p.host)+'\'s pool · <span class="timer" data-timer="'+k+'">'+mmss(left(p))+'</span> left'}</div></div>${ICONS.chev}</button></div>`).join('')}
+  <div class="pad" style="margin-top:16px"><button class="card row" style="width:100%;text-align:left;gap:12px" data-act="board"><div style="font-size:24px">🏆</div><div style="flex:1"><b>Leaderboard</b><div class="small muted">Hostels by rider trips saved · top hosts in Hostel 5</div></div>${ICONS.chev}</button></div>
   <div class="pad" style="margin-top:16px"><div class="small faint" style="font-weight:700;letter-spacing:.5px">PAST POOLS</div>
   <div class="list">${S.history.map(h=>`<div class="item"><div style="font-size:22px">🛍️</div><div style="flex:1"><b>Pool ${esc(h.id)}</b><div class="small muted">${h.date} · ${h.items} items · ${h.orders} orders in pool</div></div><div style="text-align:right"><b>${rs(h.total)}</b><div class="small" style="color:var(--green);font-weight:700">saved ${rs(h.saved)}</div></div></div>`).join('')}</div></div>`;
 }
@@ -558,10 +597,10 @@ function Profile(){
 
 function Ops(){
   const c=S.settings.costPerTrip;
-  const orders=42, pooledOrders=31, pools=7, trips=orders-pooledOrders+pools, saved=orders-trips;
-  const discounts=pooledOrders*7; // avg ₹7 discount+waived fees per pooled order (illustrative)
+  const o=CONFIG.ops, orders=o.orders, pooledOrders=o.pooledOrders, pools=o.pools, trips=orders-pooledOrders+pools, saved=orders-trips;
+  const discounts=pooledOrders*o.discountPerPooledOrder;
   const gross=saved*c;
-  const week=[18,22,15,24,30,41,36];
+  const week=o.week;
   const max=Math.max(...week);
   return `
   <div class="topbar line"><button class="back" data-act="tab" data-v="profile">${ICONS.back}</button><div style="flex:1"><div style="font-weight:800">Ops view · Hostel 5</div><div class="small muted">Today · simulated data</div></div></div>
@@ -578,13 +617,48 @@ function Ops(){
     <div class="row between" style="margin-top:6px"><span class="muted">Passed back as discounts</span><b>−${rs(discounts)}</b></div>
     <div class="hr"></div>
     <div class="row between"><b>Net saved for Swiggy</b><b style="color:${gross-discounts>=0?'var(--green)':'#D33'}">${rs(gross-discounts)}</b></div>
-    <div class="small faint" style="margin-top:8px">Edit the trip cost to match your research. Discounts assume ~₹7 per pooled order.</div>
+    <div class="small faint" style="margin-top:8px">Edit the trip cost to match your research. Discounts assume ~₹${CONFIG.ops.discountPerPooledOrder} per pooled order.</div>
   </div></div>
   <div class="pad" style="margin:14px 0 24px"><div class="card">
     <b>Pooled orders this week</b>
     <div class="bars">${week.map(v=>`<div style="height:100%"><i style="height:${v/max*100}%"></i></div>`).join('')}</div>
     <div class="bars-l">${['M','T','W','T','F','S','S'].map(d=>`<span>${d}</span>`).join('')}</div>
     <div class="small muted" style="margin-top:8px">Sunday spikes when the mess is closed at dinner.</div>
+  </div></div>`;
+}
+
+function Board(){
+  const tabH=S.boardTab!=='hosts';
+  const list=(tabH?[...S.hostels].sort((a,b)=>b.trips-a.trips):[...S.hosts].sort((a,b)=>b.joined-a.joined));
+  const val=x=>tabH?x.trips:x.joined, unit=tabH?'trips saved':'joined';
+  const top=list.slice(0,3), podium=[top[1],top[0],top[2]], hts=[84,112,64], medals=['🥈','🥇','🥉'];
+  const meIdx=list.findIndex(x=>x.me), me=list[meIdx], above=list[meIdx-1];
+  const col=['#7C5CFF','#FC8019','#1BA672','#2D9CDB','#E2477A','#5B6475'];
+  return `
+  <div class="topbar line"><button class="back" data-act="tab" data-v="orders">${ICONS.back}</button><div style="flex:1"><div style="font-weight:800">Leaderboard</div><div class="small muted">December · resets on the 1st</div></div></div>
+  <div class="pad" style="margin-top:12px"><div class="seg" style="grid-template-columns:1fr 1fr">
+    <button class="${tabH?'on':''}" data-act="btab" data-v="hostels">Hostels at COEP</button><button class="${!tabH?'on':''}" data-act="btab" data-v="hosts">Hosts in Hostel 5</button></div>
+    <div class="small muted" style="margin-top:8px">${tabH?'Every order that joins a pool saves a rider trip. Hostels are ranked by trips saved.':'Ranked by how many people joined the pools you hosted.'}</div>
+  </div>
+  <div class="pad" style="margin-top:18px"><div class="row" style="align-items:flex-end;gap:8px">
+    ${podium.map((x,i)=>x?`<div style="flex:1;text-align:center">
+      <div style="font-size:22px">${medals[i]}</div>
+      <div class="avatar" style="margin:4px auto;width:${i===1?48:40}px;height:${i===1?48:40}px;background:${x.me?'var(--orange)':col[i]}">${tabH?x.name.replace(/[^0-9]/g,'')||x.name[0]:x.name[0]}</div>
+      <div style="font-weight:800;font-size:13px">${esc(x.name)}${x.me?' (you)':''}</div>
+      <div class="small muted">${val(x)} ${unit}</div>
+      <div style="height:${hts[i]}px;margin-top:6px;border-radius:10px 10px 0 0;background:${i===1?'linear-gradient(180deg,#FFD27A,#F5B942)':'var(--bg2)'}"></div>
+    </div>`:'<div style="flex:1"></div>').join('')}
+  </div></div>
+  <div class="pad list">
+    ${list.map((x,i)=>`<div class="item" style="${x.me?'background:var(--orange-l);margin:0 -16px;padding:14px 16px;border-radius:12px;width:auto':''}">
+      <b style="width:22px">${i+1}</b>
+      <div class="avatar" style="width:32px;height:32px;font-size:12px;background:${x.me?'var(--orange)':col[i%col.length]}">${tabH?x.name.replace(/[^0-9]/g,'')||x.name[0]:x.name[0]}</div>
+      <div style="flex:1"><b>${esc(x.name)}${x.me?' (you)':''}</b>${!tabH?`<div class="small muted">${esc(x.wing)}</div>`:''}</div>
+      <b>${val(x)}</b></div>`).join('')}
+  </div>
+  <div class="pad" style="margin:16px 0 24px"><div class="card" style="background:var(--ink);color:#fff">
+    <div style="font-weight:800">${meIdx===0?'You\'re #1 this month':above?`${val(above)-val(me)+1} more to pass ${esc(above.name)}`:''}</div>
+    <div class="small" style="opacity:.75;margin-top:4px">${tabH?'Top hostel this month: '+esc(CONFIG.rewards.hostel):'Top host this month: '+esc(CONFIG.rewards.host)} (illustrative)</div>
   </div></div>`;
 }
 
@@ -614,7 +688,7 @@ function VoiceSheet(){
     ${!v.text?`<div class="row" style="flex-wrap:wrap;justify-content:center;gap:6px">${['something spicy under ₹60','cold drink and something sweet','exam night, need caffeine','healthy and filling under ₹120'].map(x=>`<button class="chip" data-act="vtry" data-v="${x}">${x}</button>`).join('')}</div>`:''}
     <div class="row" style="width:100%;gap:8px"><input class="fieldin" id="vtext" placeholder="Or type it here"><button class="mic" style="width:40px;height:40px" data-act="vsubmit">›</button></div>
   </div>
-  ${v.results?`<div style="margin-top:10px">${v.results.length?v.results.map(p=>`<div class="sugg"><div class="pimg" style="background:${p.bg||'#F4F4F6'}">${p.em||'🛒'}</div><div style="flex:1"><div style="font-weight:700;font-size:13px">${esc(p.name)}</div><div class="small muted">${esc(p.qty||'')} · ${rs(p.price)}</div></div>${S.cart[p.id]?`<span class="tag green">Added</span>`:`<button class="add" style="width:64px" data-act="vadd" data-v="${p.id}">ADD</button>`}</div>`).join(''):'<div class="muted" style="text-align:center;padding:12px">Nothing matched. Try different words.</div>'}
+  ${v.results?`<div style="margin-top:10px">${v.results.length?v.results.map(p=>`<div class="sugg"><div class="pimg" style="background:${p.bg||'#F4F4F6'}">${p.em||'🛒'}</div><div style="flex:1"><div style="font-weight:700;font-size:13px">${esc(p.name)}</div><div class="small muted">${esc(p.qty||'')} · ${rs(p.price)}</div></div>${P().cart[p.id]?`<span class="tag green">Added</span>`:`<button class="add" style="width:64px" data-act="vadd" data-v="${p.id}">ADD</button>`}</div>`).join(''):'<div class="muted" style="text-align:center;padding:12px">Nothing matched. Try different words.</div>'}
   ${v.results.length?`<button class="btn" style="margin-top:12px" data-act="closeSheet">Done</button>`:''}</div>`:''}`;
 }
 
@@ -626,6 +700,7 @@ function render(){
   else if(v==='joined') html=Joined();
   else if(v==='track') html=Track();
   else if(v==='ops') html=Ops();
+  else if(v==='board') html=Board();
   else if(t==='orders') html=Orders();
   else if(t==='profile') html=Profile();
   else html=Home();
@@ -633,8 +708,8 @@ function render(){
   sc.innerHTML=html;
   sc.scrollTop=top;
   if(focused==='q'){ const q=$('#q'); if(q){ q.focus(); q.setSelectionRange(q.value.length,q.value.length);} }
-  const navTab = v==='pool'||v==='joined' ? 'pool' : v==='track' ? 'orders' : v==='ops' ? 'profile' : t;
-  const live=!S.pool.closed && left()>0;
+  const navTab = v==='pool'||v==='joined' ? 'pool' : v==='track'||v==='board' ? 'orders' : v==='ops' ? 'profile' : t;
+  const live=!S.pools.live.closed && left(S.pools.live)>0;
   $('#nav').innerHTML = [['home','Home'],['pool','Pool'],['orders','Orders'],['profile','Profile']].map(([k,l])=>
     `<button class="${navTab===k?'on':''}" data-act="${k==='pool'?'openPool':'tab'}" data-v="${k}">${ICONS[k]}${l}${k==='pool'&&live?'<span class="dot"></span>':''}</button>`).join('');
   bindInputs();
@@ -658,22 +733,25 @@ function bindInputs(){
 /* ---------- actions ---------- */
 const A = {
   tab:(v)=>{ renderSheet(null); tab(v); },
-  openPool:()=>{ renderSheet(null); hideBanner(); if(S.pool.closed){ S.track?go('track'):tab('home'); toast('That pool has closed'); return; } go('pool'); },
-  openBanner:()=>{ A.openPool(); },
+  openPool:(v)=>{ renderSheet(null); hideBanner(); if(v==='live'||v==='sunday') S.active=v; else if(!P().mine||P().closed) S.active='live';
+    S.q=''; if(P().closed){ S.track?go('track'):tab('home'); toast('That pool has closed'); return; } go('pool'); },
+  openBanner:()=>{ A.openPool('live'); },
+  board:()=>go('board'),
+  btab:(v)=>{ S.boardTab=v; save(); render(); },
   cat:(v)=>{ S.cat=v; render(); },
-  inc:(id)=>{ S.cart[id]=(S.cart[id]||0)+1; rememberMeta(id); save(); render(); if(S.sheet==='review') renderSheet('review'); },
-  dec:(id)=>{ S.cart[id]=Math.max(0,(S.cart[id]||0)-1); if(!S.cart[id]) delete S.cart[id]; save(); render(); if(S.sheet==='review'){ cartCount()?renderSheet('review'):renderSheet(null);} },
+  inc:(id)=>{ P().cart[id]=(P().cart[id]||0)+1; rememberMeta(id); save(); render(); if(S.sheet==='review') renderSheet('review'); },
+  dec:(id)=>{ P().cart[id]=Math.max(0,(P().cart[id]||0)-1); if(!P().cart[id]) delete P().cart[id]; save(); render(); if(S.sheet==='review'){ cartCount()?renderSheet('review'):renderSheet(null);} },
   review:()=>renderSheet('review'),
   closeSheet:()=>{ renderSheet(null); render(); },
   pay:()=>{
-    const p=S.pool, joining=!p.hostedByMe;
+    const p=P(), joining=!p.hostedByMe;
     const after=p.orders+(joining?1:0);
     const b=bill(after);
     renderSheet('pay');
     setTimeout(()=>{
-      if(joining){ p.orders=after; p.feed.push({t:'Someone from Wing B joined',a:'j'}); }
+      if(joining){ p.orders=after; p.feed.push({t:p.scheduled?'Someone from Wing B pre-ordered':'Someone from Wing B joined',a:'j'}); }
       p.mine=true;
-      S.paid={total:b.total,saved:b.saved,items:cartCount(),at:Date.now()};
+      P().paid={total:b.total,saved:b.saved,items:cartCount(),at:Date.now()};
       save(); renderSheet(null); go('joined');
       const t=tierFor(p.orders); if(t && (!tierFor(p.orders-1)||tierFor(p.orders-1).n!==t.n)) setTimeout(()=>toast('🎉 Your join unlocked '+t.label+' for everyone'),600);
     },1300);
@@ -684,14 +762,14 @@ const A = {
   hdrop:(v)=>{ S.hostDraft.drop=v; renderSheet('host'); },
   hostGo:()=>{
     const h=S.hostDraft;
-    S.pool={id:'H5-'+(413+Math.floor(Math.random()*80)),host:'You',hostWing:S.me.wing,drop:h.drop,endsAt:Date.now()+h.win*60000,orders:1,mine:false,closed:false,hostedByMe:true,feed:[{t:'You opened a pool',a:'host'}]};
-    S.cart={}; S.paid=null; S.track=null; save(); renderSheet(null); go('pool'); toast('Pick your items, then pay to open the pool');
+    S.pools.live={id:'H5-'+(413+Math.floor(Math.random()*80)),host:'You',hostWing:S.me.wing,drop:h.drop,endsAt:Date.now()+h.win*60000,orders:1,mine:false,closed:false,hostedByMe:true,cart:{},paid:null,feed:[{t:'You opened a pool',a:'host'}]};
+    S.active='live'; S.track=null; save(); renderSheet(null); go('pool'); toast('Pick your items, then pay to open the pool');
   },
   voice:()=>{ S.voice={}; renderSheet('voice'); },
   listen:()=>listen(),
   vtry:(v)=>runVoice(v),
   vsubmit:()=>{ const vt=$('#vtext'); if(vt&&vt.value.trim()) runVoice(vt.value); },
-  vadd:(id)=>{ S.cart[id]=(S.cart[id]||0)+1; rememberMeta(id); save(); renderSheet('voice'); render(); },
+  vadd:(id)=>{ P().cart[id]=(P().cart[id]||0)+1; rememberMeta(id); save(); renderSheet('voice'); render(); },
   openTrack:()=>go('track'),
   collect:()=>{ if(S.track){ S.track.stage=4; save(); render(); toast('Bag collected. Enjoy!'); } },
   toggleNotify:()=>{ S.settings.notify=!S.settings.notify; save(); render(); toast(S.settings.notify?'Pool alerts on':'Pool alerts off'); },
@@ -700,7 +778,7 @@ const A = {
   source:(v)=>{ S.settings.source=v; save(); if(v==='live') testBridge(); render(); },
   testBridge:()=>testBridge(),
   replayBanner:()=>{ tab('home'); setTimeout(showBanner,400); },
-  reset:()=>{ try{ localStorage.removeItem('plusone.v1'); }catch(e){} S=DEFAULT(); liveProducts=null; liveStatus=''; renderSheet(null); render(); toast('Demo reset'); setTimeout(showBanner,1200); },
+  reset:()=>{ try{ localStorage.removeItem('plusone.v2'); }catch(e){} S=DEFAULT(); liveProducts=null; liveStatus=''; renderSheet(null); render(); toast('Demo reset'); setTimeout(showBanner,1200); },
 };
 function rememberMeta(id){ const p=findP(id); if(p && S.settings.source==='live'){ S.cartMeta=S.cartMeta||{}; S.cartMeta[id]=p; } }
 
@@ -710,20 +788,23 @@ document.addEventListener('click',e=>{
 });
 
 /* ---------- pool lifecycle ---------- */
-function closePool(){
-  const p=S.pool;
+function closePool(key=S.active){
+  S.active=key; const p=P();
   if(p.closed) return;
   p.closed=true; p.endsAt=Date.now();
   if(!p.mine){ save(); render(); toast('Pool closed'); return; }
   const bag = p.hostedByMe ? 1 : Math.max(2, p.orders-1);
   // final saving re-computed at the pool's closing size; any extra discount is refunded
   const fin = bill(p.orders);
-  const refund = Math.max(0, Math.round((S.paid.total - fin.total)*100)/100);
-  const finalSaved = S.paid.saved + refund;
+  const refund = Math.max(0, Math.round((P().paid.total - fin.total)*100)/100);
+  const finalSaved = P().paid.saved + refund;
   if(refund>0) setTimeout(()=>toast('Pool grew to '+p.orders+' orders · '+rs(refund)+' refunded to you'),2600);
-  S.track={id:p.id,orders:p.orders,bag,otp:String(1000+Math.floor(Math.random()*9000)),stage:0,saved:finalSaved,start:Date.now()};
-  S.history.unshift({id:p.id,date:'Today',orders:p.orders,saved:Math.round(finalSaved),items:S.paid.items,total:Math.round(S.paid.total)});
-  S.cart={};
+  S.track={id:p.id,scheduled:!!p.scheduled,orders:p.orders,bag,otp:String(1000+Math.floor(Math.random()*9000)),stage:0,saved:finalSaved,start:Date.now()};
+  S.history.unshift({id:p.id,date:'Today',orders:p.orders,saved:Math.round(finalSaved),items:P().paid.items,total:Math.round(P().paid.total)});
+  P().cart={};
+  // leaderboards: every order beyond the first in a pool is a rider trip saved
+  const h5=S.hostels.find(h=>h.me); if(h5) h5.trips+=Math.max(0,p.orders-1);
+  if(p.hostedByMe){ const me=S.hosts.find(h=>h.me); if(me) me.joined+=Math.max(0,p.orders-1); }
   if(p.hostedByMe && p.orders>=4){ S.hostBonus+=15; setTimeout(()=>toast('🎁 Host bonus: ₹15 cashback earned'),1800); }
   save(); go('track'); toast('Pool closed · '+p.orders+' orders, 1 rider');
   advanceTrack();
@@ -735,8 +816,8 @@ function advanceTrack(){
 }
 // simulated joins while the pool is open
 function simulateJoins(){
-  const p=S.pool;
-  if(p.closed || left()<=0) return;
+  const p=S.pools.live;
+  if(p.closed || left(p)<=0) return;
   const wings=['Wing A','Wing C','Wing D','Wing B'];
   const chance = p.hostedByMe ? 0.5 : 0.35;
   if(p.orders<9 && Math.random()<chance){
@@ -744,27 +825,27 @@ function simulateJoins(){
     p.orders++; p.feed.push({t:'Someone from '+wings[Math.floor(Math.random()*wings.length)]+' joined',a:'j'});
     const after=tierFor(p.orders);
     save();
-    if(S.view==='pool'||S.tab==='home'&&!S.view) render();
+    if((S.view==='pool'&&S.active==='live')||S.tab==='home'&&!S.view) render();
     if(after && (!before || after.n!==before.n)) toast('🎉 Pool hit '+after.n+' orders: '+after.label+' unlocked');
-    else if(S.view==='pool' || (S.tab==='home'&&!S.view)) toast(p.feed[p.feed.length-1].t);
+    else if((S.view==='pool'&&S.active==='live') || (S.tab==='home'&&!S.view)) toast(p.feed[p.feed.length-1].t);
   }
 }
 
 /* ---------- timers ---------- */
 setInterval(()=>{
   const d=new Date(); $('#clock').textContent=d.getHours()%12||12; $('#clock').textContent+=':'+String(d.getMinutes()).padStart(2,'0');
-  document.querySelectorAll('[data-timer]').forEach(el=>{ el.textContent = (!S.pool.closed && left()>0) ? mmss(left()) : 'Closed'; });
-  if(!S.pool.closed && left()<=0) closePool();
+  document.querySelectorAll('[data-timer]').forEach(el=>{ const p=S.pools[el.dataset.timer]||P(); el.textContent = (!p.closed && left(p)>0) ? tleft(p) : 'Closed'; });
+  Object.entries(S.pools).forEach(([k,p])=>{ if(!p.closed && left(p)<=0) closePool(k); });
 },1000);
 setInterval(simulateJoins, 9000);
 
 /* ---------- banner ---------- */
 function showBanner(){
-  if(!S.settings.notify || S.pool.closed || S.pool.mine) return;
-  const p=S.pool;
+  const p=S.pools.live;
+  if(!S.settings.notify || p.closed || p.mine) return;
   $('#banner').innerHTML=`<div class="appico">+1</div><div style="flex:1"><div class="row between"><b style="font-size:13px">Plus One · Instamart</b><span class="small faint">now</span></div>
     <div style="font-size:13px;font-weight:600;margin-top:2px">${p.hostedByMe?'Your pool is live':esc(p.host)+' is ordering from Instamart in Hostel 5'}</div>
-    <div class="small muted">${p.orders} orders in the pool · ${mmss(left())} left. Add yours for free delivery${nextTier(p.orders)&&nextTier(p.orders).pct?' and '+nextTier(p.orders).label:''}.</div></div>`;
+    <div class="small muted">${p.orders} orders in the pool · ${mmss(left(p))} left. Add yours for free delivery${nextTier(p.orders)&&nextTier(p.orders).pct?' and '+nextTier(p.orders).label:''}.</div></div>`;
   $('#banner').classList.add('show');
   clearTimeout(showBanner._t); showBanner._t=setTimeout(hideBanner,7000);
 }
@@ -828,7 +909,7 @@ async function liveSearch(q,now){
 
 /* ---------- boot ---------- */
 render();
-if(!S.shownBanner || (!S.pool.mine && !S.pool.closed)){ setTimeout(showBanner,1500); S.shownBanner=true; save(); }
+if(!S.shownBanner || (!S.pools.live.mine && !S.pools.live.closed)){ setTimeout(showBanner,1500); S.shownBanner=true; save(); }
 if(S.track && S.track.stage<3) advanceTrack();
 if(S.settings.source==='live') testBridge();
 </script>

@@ -34,14 +34,20 @@ Reset first: Profile → Reset demo.
 6. **At the gate.** Your 4-digit OTP appears. Tap "rider scans OTP" to collect.
 7. **Orders.** Total saved this month.
 8. **Profile → Swiggy ops view.** Trips saved and net saving for Swiggy. Edit the cost per rider trip to the figure from your research.
-9. Optional: **Home → Start a pool** shows the host flow (5/10/15 min window, drop point, "if nobody joins, your order goes out as normal").
+9. **Orders → Leaderboard.** Hostels at COEP ranked by rider trips saved (Hostel 5 just moved up from your pool), and top hosts in Hostel 5.
+10. Optional: **Home → Sunday Night Drop.** A scheduled pool for when the mess is closed: order by Sat 10 PM, one drop Sun 8 PM.
+11. Optional: **Home → Start a pool** shows the host flow (5/10/15 min window, drop point, "if nobody joins, your order goes out as normal").
 
 ## Numbers to replace with your research
 
-Look for these in `index.html`:
-- `SOLO`: fees for a single small order (₹30 delivery and ₹10 handling below ₹199). Check them in-app at your hostel address and screenshot as evidence.
-- `TIERS`: discount tiers by pool size (3: free delivery, 5: 5% off, 8: 10% off).
-- Ops view: today's counts (42 orders, 31 pooled into 7 trips), the weekly bars, and the ~₹7 discount per pooled order. Swap in your gate-count and survey data.
+Every placeholder number is in the `CONFIG` block near the top of the script in `index.html`:
+- `solo`: fees for a single small order (₹30 delivery and ₹10 handling below ₹199). Check them in-app at your hostel address and screenshot as evidence.
+- `tiers`: discount tiers by pool size (3: free delivery, 5: 5% off, 8: 10% off).
+- `ops`: today's counts, weekly pooled orders, discount per pooled order and cost per rider trip. Swap in your gate-count and survey data.
+- `hostels`, `hosts`, `rewards`: leaderboard starting values and monthly rewards.
+- `sunday`: Sunday Night Drop cut-off and delivery time.
+
+After editing, use Profile → Reset demo (or clear the site's storage) so the new numbers load.
 
 ## Before you submit
 
